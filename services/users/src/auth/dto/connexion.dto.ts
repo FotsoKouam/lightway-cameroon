@@ -1,7 +1,9 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { LONGUEUR_MAX_MOT_DE_PASSE } from '../../common/constantes';
 import { normaliserIdentifiant } from './transformations';
 
+// Corps de POST /auth/login (schéma LoginRequest du contrat)
 export class ConnexionDto {
   @Transform(normaliserIdentifiant)
   @IsString()
@@ -11,6 +13,6 @@ export class ConnexionDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Le mot de passe est obligatoire' })
-  @MaxLength(200)
+  @MaxLength(LONGUEUR_MAX_MOT_DE_PASSE)
   motDePasse: string;
 }

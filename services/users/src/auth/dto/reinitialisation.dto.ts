@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { LONGUEUR_MAX_MOT_DE_PASSE, LONGUEUR_MIN_MOT_DE_PASSE } from '../../common/constantes';
 import { nettoyer, normaliserIdentifiant } from './transformations';
 
 export class ReinitialisationDto {
@@ -15,6 +16,8 @@ export class ReinitialisationDto {
   code: string;
 
   @IsString()
-  @Length(8, 72, { message: 'Le mot de passe doit contenir entre 8 et 72 caractères' })
+  @Length(LONGUEUR_MIN_MOT_DE_PASSE, LONGUEUR_MAX_MOT_DE_PASSE, {
+    message: `Le mot de passe doit contenir entre ${LONGUEUR_MIN_MOT_DE_PASSE} et ${LONGUEUR_MAX_MOT_DE_PASSE} caractères`,
+  })
   nouveauMotDePasse: string;
 }

@@ -1,17 +1,10 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  HttpException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { NatureCompte, Prisma, StatutCompte, TypeAction } from '@prisma/client';
+import { NatureCompte, ObjetConsentement, Prisma, StatutCompte, TypeAction } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomInt } from 'crypto';
+import { CompteApi, codesDroits, formaterCompte } from '../common/compte.formateur';
 import {
   DUREE_CODE_REINITIALISATION_MINUTES,
   MAX_CODES_PAR_HEURE,
@@ -19,55 +12,51 @@ import {
   MAX_TENTATIVES_CODE,
   TOURS_BCRYPT,
 } from '../common/constantes';
+import { CodeErreur, ErreurApi, HTTP_VERROUILLE } from '../common/erreurs';
+import { hacherMotDePasse, verifierMotDePasse } from '../common/mot-de-passe';
 import {
-  CompteAuthentifie,
   CompteAvecDroits,
+  CompteComplet,
   ContenuJeton,
+  INCLURE_COMPTE,
   INCLURE_DROITS,
   STATUTS_SESSION_AUTORISES,
 } from '../common/types/compte.types';
 import { JournalService } from '../journal/journal.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConnexionDto } from './dto/connexion.dto';
-import { InscriptionDto } from './dto/inscription.dto';
+import { InscriptionDto, NATURES_AVEC_CONSENTEMENT } from './dto/inscription.dto';
 import { MotDePasseOublieDto } from './dto/mot-de-passe-oublie.dto';
 import { ReinitialisationDto } from './dto/reinitialisation.dto';
 import { SessionService } from './session.service';
 
-export interface CompteFormate {
-  id: string;
-  identifiant: string;
-  nom: string;
-  contact: string | null;
-  nature: NatureCompte;
-  langue: string;
-  statut: StatutCompte;
-  droits: string[];
+// Schéma TokenPair du contrat
+export interface PaireJetons {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: 'Bearer';
+  expiresIn: number;
 }
 
-export interface ReponseConnexion {
-  jetonAcces: string;
-  typeJeton: 'Bearer';
-  expireDans: number;
-  jetonRafraichissement: string;
-  compte: CompteFormate;
+// Schéma Session du contrat : les jetons et le compte connecté
+export interface ReponseSession extends PaireJetons {
+  compte: CompteApi;
 }
 
-const MESSAGE_IDENTIFIANTS_INCORRECTS = 'Identifiant ou mot de passe incorrect';
-const MESSAGE_CODE_INVALIDE = 'Code invalide ou expiré';
+const MESSAGE_IDENTIFIANTS_INCORRECTS = 'Identifiant ou mot de passe incorrect.';
+const MESSAGE_SESSION_INVALIDE = 'Session expirée ou fermée, veuillez vous reconnecter.';
+const MESSAGE_CODE_INVALIDE = 'Code invalide ou expiré.';
 const MESSAGE_DEMANDE_REINITIALISATION =
   'Si ce compte existe, un code de réinitialisation a été envoyé à son contact.';
 const DUREE_BLOCAGE_MINUTES_PAR_DEFAUT = 15;
-// 423 Locked (absent de l'enum HttpStatus de NestJS 10)
-const CODE_HTTP_VERROUILLE = 423;
-
-// Hachage factice : compare un mot de passe même quand le compte n'existe pas,
-// pour que la durée de la réponse ne révèle pas l'existence d'un identifiant
-const HASH_FACTICE = bcrypt.hashSync('lightway-compte-inexistant', TOURS_BCRYPT);
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+
+  // Haché factice : on compare un mot de passe même quand le compte n'existe pas,
+  // pour que la durée de la réponse ne révèle pas l'existence d'un identifiant
+  private readonly hacheFactice = hacherMotDePasse('lightway-compte-inexistant');
 
   constructor(
     private readonly prisma: PrismaService,
@@ -77,18 +66,18 @@ export class AuthService {
     private readonly journal: JournalService,
   ) {}
 
-  // CU02 : crée le compte puis ouvre directement une session
-  async inscrire(dto: InscriptionDto, appareil?: string): Promise<ReponseConnexion> {
+  // CU02 : crée le compte et renvoie le compte créé (aucune session n'est ouverte)
+  async inscrire(dto: InscriptionDto): Promise<CompteApi> {
     const estOrganisation = dto.nature === NatureCompte.INSTITUTION || dto.nature === NatureCompte.ENTREPRISE;
 
-    let compte: CompteAvecDroits;
+    let compte: CompteComplet;
     try {
       compte = await this.prisma.compte.create({
         data: {
           identifiant: dto.identifiant,
-          motDePasseHache: await bcrypt.hash(dto.motDePasse, TOURS_BCRYPT),
+          motDePasseHache: await hacherMotDePasse(dto.motDePasse),
           nom: dto.nom,
-          contact: dto.contact || null,
+          contact: dto.contact,
           nature: dto.nature,
           langue: dto.langue,
           statut: estOrganisation ? StatutCompte.EN_ATTENTE_DROITS : StatutCompte.ACTIF,
@@ -100,12 +89,16 @@ export class AuthService {
             dto.nature === NatureCompte.ENTREPRISE
               ? { create: { raisonSociale: dto.raisonSociale, secteurActivite: dto.secteurActivite } }
               : undefined,
+          // Le consentement à la collecte de la position est donné à l'inscription (CU05)
+          consentements: NATURES_AVEC_CONSENTEMENT.includes(dto.nature)
+            ? { create: { objet: ObjetConsentement.COLLECTE_POSITION } }
+            : undefined,
         },
-        include: INCLURE_DROITS,
+        include: INCLURE_COMPTE,
       });
     } catch (erreur) {
       if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
-        throw new ConflictException('Cet identifiant est déjà utilisé');
+        throw new ErreurApi(HttpStatus.CONFLICT, CodeErreur.CONFLICT, 'Cet identifiant est déjà utilisé.');
       }
       throw erreur;
     }
@@ -116,29 +109,29 @@ export class AuthService {
         auteurId: compte.id,
         typeAction: TypeAction.CREATION,
         typeCible: 'COMPTE',
-        idCible: compte.id,
+        idCible: String(compte.id),
         detail: `Inscription ${dto.nature} en attente d'attribution des droits`,
       });
     }
 
-    return this.ouvrirSession(compte, appareil);
+    return formaterCompte(compte);
   }
 
   // CU01 : vérifie l'identifiant et le mot de passe, avec blocage temporaire après 5 échecs (BF-S16)
-  async connecter(dto: ConnexionDto, appareil?: string): Promise<ReponseConnexion> {
+  async connecter(dto: ConnexionDto, appareil?: string): Promise<ReponseSession> {
     let compte = await this.prisma.compte.findUnique({
       where: { identifiant: dto.identifiant },
-      include: INCLURE_DROITS,
+      include: INCLURE_COMPTE,
     });
 
     if (!compte || compte.statut === StatutCompte.SUPPRIME) {
-      await bcrypt.compare(dto.motDePasse, HASH_FACTICE);
-      throw new UnauthorizedException(MESSAGE_IDENTIFIANTS_INCORRECTS);
+      await verifierMotDePasse(dto.motDePasse, await this.hacheFactice);
+      throw this.erreurIdentifiants();
     }
 
     if (compte.statut === StatutCompte.BLOQUE) {
       const motif = compte.motifBlocage ? ` Motif : ${compte.motifBlocage}` : '';
-      throw new ForbiddenException(`Ce compte a été bloqué par un administrateur.${motif}`);
+      throw new ErreurApi(HttpStatus.FORBIDDEN, CodeErreur.ACCOUNT_BLOCKED, `Ce compte est bloqué.${motif}`);
     }
 
     if (compte.statut === StatutCompte.BLOQUE_TEMPORAIREMENT) {
@@ -148,15 +141,14 @@ export class AuthService {
       compte = await this.leverBlocageTemporaire(compte);
     }
 
-    const motDePasseCorrect = await bcrypt.compare(dto.motDePasse, compte.motDePasseHache);
-    if (!motDePasseCorrect) {
+    if (!(await verifierMotDePasse(dto.motDePasse, compte.motDePasseHache))) {
       await this.enregistrerEchecConnexion(compte.id);
     }
 
     compte = await this.prisma.compte.update({
       where: { id: compte.id },
       data: { nbEchecsConnexion: 0, derniereConnexion: new Date() },
-      include: INCLURE_DROITS,
+      include: INCLURE_COMPTE,
     });
 
     if (compte.nature === NatureCompte.ADMINISTRATEUR) {
@@ -164,36 +156,43 @@ export class AuthService {
         auteurId: compte.id,
         typeAction: TypeAction.CONNEXION_ADMIN,
         typeCible: 'COMPTE',
-        idCible: compte.id,
+        idCible: String(compte.id),
       });
     }
 
-    return this.ouvrirSession(compte, appareil);
+    const { sessionId, jeton } = await this.sessions.creerSession(compte.id, appareil);
+    const jetons = await this.construirePaireJetons(compte, sessionId, jeton);
+    return { ...jetons, compte: formaterCompte(compte) };
   }
 
-  // Délivre un nouveau jeton d'accès à partir du jeton de rafraîchissement, qui est remplacé
-  async rafraichir(jetonRafraichissement: string): Promise<ReponseConnexion> {
+  // Délivre un nouveau couple de jetons ; l'ancien jeton de rafraîchissement est invalidé
+  async rafraichir(jetonRafraichissement: string): Promise<PaireJetons> {
     const session = await this.sessions.trouverSessionValide(jetonRafraichissement);
     if (!session) {
-      throw new UnauthorizedException('Session expirée ou fermée, veuillez vous reconnecter');
+      throw this.erreurSession();
     }
 
     if (!STATUTS_SESSION_AUTORISES.includes(session.compte.statut)) {
       await this.sessions.revoquerSession(session.id);
-      throw new UnauthorizedException("Ce compte n'est plus autorisé à se connecter");
+      throw new ErreurApi(
+        HttpStatus.UNAUTHORIZED,
+        CodeErreur.UNAUTHENTICATED,
+        "Ce compte n'est plus autorisé à se connecter.",
+      );
     }
 
     const nouveauJeton = await this.sessions.renouvelerJeton(session.id, jetonRafraichissement);
     if (!nouveauJeton) {
-      throw new UnauthorizedException('Session expirée ou fermée, veuillez vous reconnecter');
+      throw this.erreurSession();
     }
 
-    return this.construireReponse(session.compte, session.id, nouveauJeton);
+    return this.construirePaireJetons(session.compte, session.id, nouveauJeton);
   }
 
-  // Ferme la session de l'appareil qui fait la demande
-  async deconnecter(compte: CompteAuthentifie): Promise<void> {
-    await this.sessions.revoquerSession(compte.sessionId);
+  // Révoque le jeton de rafraîchissement fourni. Sans effet s'il est inconnu ou déjà révoqué :
+  // la réponse est toujours 204, la déconnexion étant le résultat attendu dans tous les cas.
+  async deconnecter(jetonRafraichissement: string): Promise<void> {
+    await this.sessions.revoquerParJeton(jetonRafraichissement);
   }
 
   // Génère un code à 6 chiffres ; la réponse est identique que le compte existe ou non
@@ -247,7 +246,7 @@ export class AuthService {
       compte.statut === StatutCompte.SUPPRIME ||
       compte.statut === StatutCompte.BLOQUE
     ) {
-      throw new BadRequestException(MESSAGE_CODE_INVALIDE);
+      throw this.erreurCode();
     }
 
     if (!(await bcrypt.compare(dto.code, demande.codeHache))) {
@@ -255,10 +254,10 @@ export class AuthService {
         where: { id: demande.id },
         data: { nbTentatives: { increment: 1 } },
       });
-      throw new BadRequestException(MESSAGE_CODE_INVALIDE);
+      throw this.erreurCode();
     }
 
-    const motDePasseHache = await bcrypt.hash(dto.nouveauMotDePasse, TOURS_BCRYPT);
+    const motDePasseHache = await hacherMotDePasse(dto.nouveauMotDePasse);
     await this.prisma.$transaction(async (transaction) => {
       // Condition sur dateUtilisation : un même code ne peut pas servir deux fois en parallèle
       const utilisation = await transaction.reinitialisationMotDePasse.updateMany({
@@ -266,7 +265,7 @@ export class AuthService {
         data: { dateUtilisation: new Date() },
       });
       if (utilisation.count !== 1) {
-        throw new BadRequestException(MESSAGE_CODE_INVALIDE);
+        throw this.erreurCode();
       }
 
       await transaction.compte.update({
@@ -286,7 +285,7 @@ export class AuthService {
           auteurId: compte.id,
           typeAction: TypeAction.MODIFICATION,
           typeCible: 'COMPTE',
-          idCible: compte.id,
+          idCible: String(compte.id),
           detail: 'Réinitialisation du mot de passe',
         },
         transaction,
@@ -297,7 +296,7 @@ export class AuthService {
   }
 
   // Compte un échec de connexion et bloque temporairement le compte au 5e échec consécutif
-  private async enregistrerEchecConnexion(compteId: string): Promise<never> {
+  private async enregistrerEchecConnexion(compteId: number): Promise<never> {
     const compte = await this.prisma.compte.update({
       where: { id: compteId },
       data: { nbEchecsConnexion: { increment: 1 } },
@@ -318,22 +317,22 @@ export class AuthService {
           auteurId: null,
           typeAction: TypeAction.BLOCAGE,
           typeCible: 'COMPTE',
-          idCible: compteId,
+          idCible: String(compteId),
           detail: `Blocage temporaire après ${MAX_ECHECS_CONNEXION} échecs de connexion`,
         });
       }
       throw this.erreurBlocageTemporaire(bloqueJusquA);
     }
 
-    throw new UnauthorizedException(MESSAGE_IDENTIFIANTS_INCORRECTS);
+    throw this.erreurIdentifiants();
   }
 
   // Remet un compte dont le blocage temporaire a expiré dans son statut normal
-  private async leverBlocageTemporaire(compte: CompteAvecDroits): Promise<CompteAvecDroits> {
+  private async leverBlocageTemporaire(compte: CompteComplet): Promise<CompteComplet> {
     return this.prisma.compte.update({
       where: { id: compte.id },
       data: { statut: this.statutApresBlocage(compte), bloqueJusquA: null, nbEchecsConnexion: 0 },
-      include: INCLURE_DROITS,
+      include: INCLURE_COMPTE,
     });
   }
 
@@ -345,67 +344,52 @@ export class AuthService {
   }
 
   // Limite le nombre de codes demandés par heure, pour freiner les essais au hasard
-  private async peutDemanderUnCode(compteId: string): Promise<boolean> {
+  private async peutDemanderUnCode(compteId: number): Promise<boolean> {
     const codesRecents = await this.prisma.reinitialisationMotDePasse.count({
       where: { compteId, dateCreation: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
     });
     return codesRecents < MAX_CODES_PAR_HEURE;
   }
 
-  // Ouvre une session et construit la réponse de connexion
-  private async ouvrirSession(compte: CompteAvecDroits, appareil?: string): Promise<ReponseConnexion> {
-    const { sessionId, jeton } = await this.sessions.creerSession(compte.id, appareil);
-    return this.construireReponse(compte, sessionId, jeton);
-  }
-
-  // Signe le jeton d'accès et assemble la réponse renvoyée au client
-  private async construireReponse(
+  // Signe le jeton d'accès et l'associe au jeton de rafraîchissement (schéma TokenPair)
+  private async construirePaireJetons(
     compte: CompteAvecDroits,
-    sessionId: string,
+    sessionId: number,
     jetonRafraichissement: string,
-  ): Promise<ReponseConnexion> {
-    const compteFormate = this.formaterCompte(compte);
+  ): Promise<PaireJetons> {
     const contenu: ContenuJeton = {
-      sub: compte.id,
+      sub: String(compte.id),
       sid: sessionId,
       nature: compte.nature,
-      droits: compteFormate.droits,
+      droits: codesDroits(compte),
       langue: compte.langue,
     };
-    const jetonAcces = await this.jwt.signAsync(contenu);
-    const { iat, exp } = this.jwt.decode(jetonAcces) as { iat: number; exp: number };
+    const accessToken = await this.jwt.signAsync(contenu);
+    const { iat, exp } = this.jwt.decode(accessToken) as { iat: number; exp: number };
 
-    return {
-      jetonAcces,
-      typeJeton: 'Bearer',
-      expireDans: exp - iat,
-      jetonRafraichissement,
-      compte: compteFormate,
-    };
+    return { accessToken, refreshToken: jetonRafraichissement, tokenType: 'Bearer', expiresIn: exp - iat };
   }
 
-  // Informations du compte renvoyées au client (jamais le mot de passe haché)
-  private formaterCompte(compte: CompteAvecDroits): CompteFormate {
-    return {
-      id: compte.id,
-      identifiant: compte.identifiant,
-      nom: compte.nom,
-      contact: compte.contact,
-      nature: compte.nature,
-      langue: compte.langue,
-      statut: compte.statut,
-      droits: compte.droits.map((lien) => lien.droit.code),
-    };
+  private erreurIdentifiants(): ErreurApi {
+    return new ErreurApi(HttpStatus.UNAUTHORIZED, CodeErreur.INVALID_CREDENTIALS, MESSAGE_IDENTIFIANTS_INCORRECTS);
+  }
+
+  private erreurSession(): ErreurApi {
+    return new ErreurApi(HttpStatus.UNAUTHORIZED, CodeErreur.UNAUTHENTICATED, MESSAGE_SESSION_INVALIDE);
+  }
+
+  private erreurCode(): ErreurApi {
+    return new ErreurApi(HttpStatus.BAD_REQUEST, CodeErreur.VALIDATION_ERROR, MESSAGE_CODE_INVALIDE);
   }
 
   // Erreur 423 renvoyée tant que le compte est bloqué temporairement
-  private erreurBlocageTemporaire(bloqueJusquA: Date): HttpException {
-    return new HttpException(
-      {
-        message: `Trop d'échecs de connexion. Compte bloqué jusqu'à ${bloqueJusquA.toISOString()}`,
-        error: 'Locked',
-      },
-      CODE_HTTP_VERROUILLE,
+  private erreurBlocageTemporaire(bloqueJusquA: Date): ErreurApi {
+    const retryAfterSeconds = Math.max(1, Math.ceil((bloqueJusquA.getTime() - Date.now()) / 1000));
+    return new ErreurApi(
+      HTTP_VERROUILLE,
+      CodeErreur.ACCOUNT_TEMPORARILY_LOCKED,
+      `Trop d’échecs de connexion. Réessayez après ${bloqueJusquA.toISOString()}.`,
+      { retryAfterSeconds },
     );
   }
 

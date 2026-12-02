@@ -2,7 +2,8 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Unauthor
 import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'crypto';
 
-export const ENTETE_CLE_INTERNE = 'x-internal-key';
+// En-tête X-Service-Key du contrat (Express met les noms d'en-tête en minuscules)
+export const ENTETE_CLE_INTERNE = 'x-service-key';
 
 // Protège les routes /internal/* appelées par les autres services (clé partagée INTERNAL_API_KEY)
 @Injectable()

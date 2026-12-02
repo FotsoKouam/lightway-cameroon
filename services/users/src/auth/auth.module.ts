@@ -16,7 +16,8 @@ import { SessionService } from './session.service';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN') || '1h' },
+        // Jeton d'accès de courte durée (le contrat donne 900 s en exemple)
+        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN') || '15m' },
       }),
     }),
   ],

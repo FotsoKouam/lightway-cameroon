@@ -1,6 +1,11 @@
 import { NatureCompte, PrismaClient, StatutCompte, TypeAction } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
-import { DROITS, DROITS_ADMINISTRATEUR, TOURS_BCRYPT } from '../src/common/constantes';
+import {
+  DROITS,
+  DROITS_ADMINISTRATEUR,
+  LONGUEUR_MAX_MOT_DE_PASSE,
+  LONGUEUR_MIN_MOT_DE_PASSE,
+} from '../src/common/constantes';
+import { hacherMotDePasse } from '../src/common/mot-de-passe';
 
 const prisma = new PrismaClient();
 
@@ -31,16 +36,19 @@ async function creerPremierAdministrateur(): Promise<void> {
   if (!identifiant || !motDePasse) {
     throw new Error('Renseignez ADMIN_IDENTIFIANT et ADMIN_MOT_DE_PASSE pour créer le premier administrateur');
   }
-  if (motDePasse.length < 8 || motDePasse.length > 72) {
-    throw new Error('ADMIN_MOT_DE_PASSE doit contenir entre 8 et 72 caractères');
+  if (motDePasse.length < LONGUEUR_MIN_MOT_DE_PASSE || motDePasse.length > LONGUEUR_MAX_MOT_DE_PASSE) {
+    throw new Error(
+      `ADMIN_MOT_DE_PASSE doit contenir entre ${LONGUEUR_MIN_MOT_DE_PASSE} et ${LONGUEUR_MAX_MOT_DE_PASSE} caractères`,
+    );
   }
 
   const droits = await prisma.droitAcces.findMany({ where: { code: { in: DROITS_ADMINISTRATEUR } } });
   const administrateur = await prisma.compte.create({
     data: {
       identifiant,
-      motDePasseHache: await bcrypt.hash(motDePasse, TOURS_BCRYPT),
+      motDePasseHache: await hacherMotDePasse(motDePasse),
       nom: process.env.ADMIN_NOM?.trim() || 'Administrateur',
+      contact: process.env.ADMIN_CONTACT?.trim() || null,
       nature: NatureCompte.ADMINISTRATEUR,
       statut: StatutCompte.ACTIF,
       droits: { create: droits.map((droit) => ({ droit: { connect: { id: droit.id } } })) },
@@ -51,7 +59,7 @@ async function creerPremierAdministrateur(): Promise<void> {
     data: {
       typeAction: TypeAction.CREATION,
       typeCible: 'COMPTE',
-      idCible: administrateur.id,
+      idCible: String(administrateur.id),
       detail: 'Premier administrateur créé par le seed',
     },
   });

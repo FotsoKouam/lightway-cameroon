@@ -1,12 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { codeParStatut, CodeErreur, CorpsErreur } from '../erreurs';
 
-interface CorpsErreur {
-  statusCode: number;
-  message: string;
-  error: string;
-}
-
-// Renvoie toutes les erreurs au format commun { statusCode, message, error }
+// Renvoie toutes les erreurs au format du contrat : { code, message, details?, retryAfterSeconds? }
 @Catch()
 export class FiltreExceptions implements ExceptionFilter {
   private readonly logger = new Logger(FiltreExceptions.name);
@@ -14,33 +9,37 @@ export class FiltreExceptions implements ExceptionFilter {
   // Nom imposé par l'interface ExceptionFilter de NestJS
   catch(exception: unknown, hote: ArgumentsHost): void {
     const reponse = hote.switchToHttp().getResponse();
-    const corps = this.construireCorps(exception);
-    reponse.status(corps.statusCode).json(corps);
+    const { statut, corps } = this.construireReponse(exception);
+    if (corps.retryAfterSeconds !== undefined) {
+      reponse.setHeader('Retry-After', String(corps.retryAfterSeconds));
+    }
+    reponse.status(statut).json(corps);
   }
 
-  // Transforme une exception en corps de réponse ; les erreurs inattendues sont masquées et journalisées
-  private construireCorps(exception: unknown): CorpsErreur {
-    if (exception instanceof HttpException) {
-      const statusCode = exception.getStatus();
-      const contenu = exception.getResponse();
-      const erreurParDefaut = (HttpStatus[statusCode] as string | undefined) ?? 'Error';
-
-      if (typeof contenu === 'string') {
-        return { statusCode, message: contenu, error: erreurParDefaut };
-      }
-      const { message, error } = contenu as { message?: string | string[]; error?: string };
+  // Transforme une exception en statut et corps ; les erreurs inattendues sont masquées et journalisées
+  construireReponse(exception: unknown): { statut: number; corps: CorpsErreur } {
+    if (!(exception instanceof HttpException)) {
+      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
       return {
-        statusCode,
-        message: Array.isArray(message) ? message.join(' ; ') : (message ?? exception.message),
-        error: error ?? erreurParDefaut,
+        statut: HttpStatus.INTERNAL_SERVER_ERROR,
+        corps: { code: CodeErreur.INTERNAL_ERROR, message: 'Erreur interne du serveur' },
       };
     }
 
-    this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    const statut = exception.getStatus();
+    const contenu = exception.getResponse();
+
+    // Exception déjà au format du contrat (ErreurApi)
+    if (typeof contenu === 'object' && contenu !== null && 'code' in contenu) {
+      return { statut, corps: contenu as CorpsErreur };
+    }
+
+    // Exception standard de NestJS : on garde le message et on déduit le code du statut
+    const message =
+      typeof contenu === 'string' ? contenu : (contenu as { message?: string | string[] }).message ?? exception.message;
     return {
-      statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-      message: 'Erreur interne du serveur',
-      error: 'Internal Server Error',
+      statut,
+      corps: { code: codeParStatut(statut), message: Array.isArray(message) ? message.join(' ; ') : message },
     };
   }
 }

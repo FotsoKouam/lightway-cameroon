@@ -7,6 +7,15 @@ export const INCLURE_DROITS = {
 
 export type CompteAvecDroits = Prisma.CompteGetPayload<{ include: typeof INCLURE_DROITS }>;
 
+// Inclusion Prisma pour renvoyer un compte complet (schéma Compte du contrat)
+export const INCLURE_COMPTE = {
+  ...INCLURE_DROITS,
+  institution: true,
+  entreprise: true,
+} satisfies Prisma.CompteInclude;
+
+export type CompteComplet = Prisma.CompteGetPayload<{ include: typeof INCLURE_COMPTE }>;
+
 // Statuts qui autorisent l'utilisation d'une session déjà ouverte.
 // BLOQUE_TEMPORAIREMENT est accepté : ce blocage vise les essais de mot de passe,
 // pas l'appareil déjà authentifié.
@@ -16,10 +25,11 @@ export const STATUTS_SESSION_AUTORISES: StatutCompte[] = [
   StatutCompte.BLOQUE_TEMPORAIREMENT,
 ];
 
-// Contenu du jeton d'accès (JWT), lu aussi par les autres services
+// Contenu du jeton d'accès (JWT), lu aussi par les autres services.
+// sub est une chaîne (norme JWT) contenant l'identifiant numérique du compte.
 export interface ContenuJeton {
   sub: string;
-  sid: string;
+  sid: number;
   nature: NatureCompte;
   droits: string[];
   langue: Langue;
@@ -27,8 +37,8 @@ export interface ContenuJeton {
 
 // Compte placé dans la requête par JwtAuthGuard
 export interface CompteAuthentifie {
-  id: string;
-  sessionId: string;
+  id: number;
+  sessionId: number;
   nature: NatureCompte;
   statut: StatutCompte;
   langue: Langue;

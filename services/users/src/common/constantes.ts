@@ -33,6 +33,10 @@ export const DROITS_ADMINISTRATEUR: CodeDroit[] = [
 // Coût du hachage bcrypt (mots de passe et codes de réinitialisation)
 export const TOURS_BCRYPT = 10;
 
+// Longueur d'un mot de passe, fixée par le contrat d'API
+export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
+export const LONGUEUR_MAX_MOT_DE_PASSE = 128;
+
 // BF-S16 : blocage temporaire après ce nombre d'échecs consécutifs
 export const MAX_ECHECS_CONNEXION = 5;
 

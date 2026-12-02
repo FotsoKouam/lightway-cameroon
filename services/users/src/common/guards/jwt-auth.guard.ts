@@ -10,7 +10,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       throw erreur;
     }
     if (!compte) {
-      throw new UnauthorizedException('Authentification requise');
+      throw new UnauthorizedException('Authentification requise.');
     }
     return compte;
   }

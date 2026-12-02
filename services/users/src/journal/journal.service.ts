@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface EntreeJournal {
   // Null pour une action du système (ex. blocage automatique)
-  auteurId?: string | null;
+  auteurId?: number | null;
   typeAction: TypeAction;
   typeCible: string;
   idCible?: string | null;

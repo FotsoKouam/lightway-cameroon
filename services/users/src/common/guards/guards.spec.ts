@@ -57,7 +57,7 @@ describe('InternalKeyGuard', () => {
   const avecCle = (cle?: string) => new InternalKeyGuard({ get: () => cle } as unknown as ConfigService);
 
   it('accepte la bonne clé', () => {
-    expect(avecCle('cle-secrete').canActivate(creerContexte({ headers: { 'x-internal-key': 'cle-secrete' } }))).toBe(
+    expect(avecCle('cle-secrete').canActivate(creerContexte({ headers: { 'x-service-key': 'cle-secrete' } }))).toBe(
       true,
     );
   });
@@ -65,12 +65,12 @@ describe('InternalKeyGuard', () => {
   it('refuse une clé absente ou fausse', () => {
     expect(() => avecCle('cle-secrete').canActivate(creerContexte({ headers: {} }))).toThrow(UnauthorizedException);
     expect(() =>
-      avecCle('cle-secrete').canActivate(creerContexte({ headers: { 'x-internal-key': 'mauvaise' } })),
+      avecCle('cle-secrete').canActivate(creerContexte({ headers: { 'x-service-key': 'mauvaise' } })),
     ).toThrow(UnauthorizedException);
   });
 
   it('refuse tout accès si la clé n’est pas configurée', () => {
-    expect(() => avecCle(undefined).canActivate(creerContexte({ headers: { 'x-internal-key': '' } }))).toThrow(
+    expect(() => avecCle(undefined).canActivate(creerContexte({ headers: { 'x-service-key': '' } }))).toThrow(
       ForbiddenException,
     );
   });

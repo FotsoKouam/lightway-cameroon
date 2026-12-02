@@ -53,10 +53,12 @@ enum StatutConsentement {
   RETIRE
 }
 
+// Les identifiants sont des entiers auto-incrémentés, comme l'exige le contrat d'API.
+
 // Classe abstraite Compte : Utilisateur, Conducteur et Administrateur sont
 // distingués par « nature » ; Institution et Entreprise ont leur propre table.
 model Compte {
-  id                String       @id @default(uuid())
+  id                Int          @id @default(autoincrement())
   identifiant       String       @unique
   motDePasseHache   String
   nom               String
@@ -89,8 +91,8 @@ model Compte {
 
 // Une session par appareil connecté ; le jeton de rafraîchissement est stocké haché
 model Session {
-  id             String    @id @default(uuid())
-  compteId       String
+  id             Int       @id @default(autoincrement())
+  compteId       Int
   jetonHache     String    @unique
   appareil       String?
   dateCreation   DateTime  @default(now())
@@ -103,8 +105,8 @@ model Session {
 }
 
 model ReinitialisationMotDePasse {
-  id              String    @id @default(uuid())
-  compteId        String
+  id              Int       @id @default(autoincrement())
+  compteId        Int
   codeHache       String
   // Le code est invalidé après 5 essais erronés
   nbTentatives    Int       @default(0)
@@ -118,7 +120,7 @@ model ReinitialisationMotDePasse {
 }
 
 model Institution {
-  compteId        String @id
+  compteId        Int    @id
   nomInstitution  String
   typeInstitution String
 
@@ -126,7 +128,7 @@ model Institution {
 }
 
 model Entreprise {
-  compteId        String @id
+  compteId        Int    @id
   raisonSociale   String
   secteurActivite String
 
@@ -135,7 +137,7 @@ model Entreprise {
 }
 
 model DroitAcces {
-  id      String @id @default(uuid())
+  id      Int    @id @default(autoincrement())
   code    String @unique
   libelle String
 
@@ -144,10 +146,10 @@ model DroitAcces {
 
 // Association Compte « possède » DroitAcces, avec la trace de l'attribution
 model CompteDroit {
-  compteId        String
-  droitId         String
+  compteId        Int
+  droitId         Int
   dateAttribution DateTime @default(now())
-  attribueParId   String?
+  attribueParId   Int?
 
   compte      Compte     @relation("DroitsDuCompte", fields: [compteId], references: [id], onDelete: Cascade)
   droit       DroitAcces @relation(fields: [droitId], references: [id], onDelete: Cascade)
@@ -161,14 +163,14 @@ model CompteDroit {
 // Un seul consentement ACCORDE par (compte, objet, entreprise) : garanti par le
 // trigger « consentement_unique_accorde » (voir la migration), que Prisma ne sait pas décrire.
 model Consentement {
-  id                       String             @id @default(uuid())
-  compteId                 String
+  id                       Int                @id @default(autoincrement())
+  compteId                 Int
   objet                    ObjetConsentement
   statut                   StatutConsentement @default(ACCORDE)
   dateOctroi               DateTime           @default(now())
   dateRetrait              DateTime?
   // Renseigné uniquement pour PARTAGE_SCORE
-  entrepriseBeneficiaireId String?
+  entrepriseBeneficiaireId Int?
 
   compte                 Compte      @relation(fields: [compteId], references: [id], onDelete: Cascade)
   entrepriseBeneficiaire Entreprise? @relation(fields: [entrepriseBeneficiaireId], references: [compteId], onDelete: Cascade)
@@ -179,13 +181,14 @@ model Consentement {
 
 // Reçoit aussi les opérations sensibles des autres services
 model JournalOperation {
-  id            String     @id @default(uuid())
+  id            Int        @id @default(autoincrement())
   dateHeure     DateTime   @default(now())
   // Null pour une action du système (ex. blocage automatique)
-  auteurId      String?
+  auteurId      Int?
   typeAction    TypeAction
   serviceSource String     @default("utilisateurs")
   typeCible     String
+  // Texte : la cible peut appartenir à un autre service (ex. un événement)
   idCible       String?
   detail        String?
 

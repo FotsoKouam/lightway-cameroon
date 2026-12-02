@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
-import { INCLURE_DROITS } from '../common/types/compte.types';
+import { INCLURE_COMPTE } from '../common/types/compte.types';
 import { PrismaService } from '../prisma/prisma.service';
 
-const DUREE_SESSION_JOURS_PAR_DEFAUT = 30;
+// Durée de vie proposée par le contrat pour le jeton de rafraîchissement
+const DUREE_SESSION_JOURS_PAR_DEFAUT = 7;
 
 @Injectable()
 export class SessionService {
@@ -16,10 +17,10 @@ export class SessionService {
 
   // Ouvre une session pour un appareil ; le jeton de rafraîchissement n'est renvoyé en clair qu'ici
   async creerSession(
-    compteId: string,
+    compteId: number,
     appareil?: string,
     client: Prisma.TransactionClient = this.prisma,
-  ): Promise<{ sessionId: string; jeton: string }> {
+  ): Promise<{ sessionId: number; jeton: string }> {
     const jeton = this.genererJeton();
     const session = await client.session.create({
       data: {
@@ -36,7 +37,7 @@ export class SessionService {
   async trouverSessionValide(jeton: string) {
     const session = await this.prisma.session.findUnique({
       where: { jetonHache: this.hacherJeton(jeton) },
-      include: { compte: { include: INCLURE_DROITS } },
+      include: { compte: { include: INCLURE_COMPTE } },
     });
     if (!session || session.dateRevocation || session.dateExpiration <= new Date()) {
       return null;
@@ -45,7 +46,7 @@ export class SessionService {
   }
 
   // Remplace le jeton d'une session (rotation) ; renvoie null si ce jeton a déjà été utilisé
-  async renouvelerJeton(sessionId: string, ancienJeton: string): Promise<string | null> {
+  async renouvelerJeton(sessionId: number, ancienJeton: string): Promise<string | null> {
     const nouveauJeton = this.genererJeton();
     const resultat = await this.prisma.session.updateMany({
       where: { id: sessionId, jetonHache: this.hacherJeton(ancienJeton), dateRevocation: null },
@@ -54,18 +55,26 @@ export class SessionService {
     return resultat.count === 1 ? nouveauJeton : null;
   }
 
-  // Ferme une session (déconnexion d'un appareil)
-  async revoquerSession(sessionId: string): Promise<void> {
+  // Ferme une session (blocage, compte devenu inutilisable…)
+  async revoquerSession(sessionId: number): Promise<void> {
     await this.prisma.session.updateMany({
       where: { id: sessionId, dateRevocation: null },
       data: { dateRevocation: new Date() },
     });
   }
 
+  // Ferme la session à laquelle appartient un jeton de rafraîchissement (déconnexion d'un appareil)
+  async revoquerParJeton(jeton: string): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { jetonHache: this.hacherJeton(jeton), dateRevocation: null },
+      data: { dateRevocation: new Date() },
+    });
+  }
+
   // Ferme toutes les sessions d'un compte, sauf éventuellement celle en cours
   async revoquerToutesLesSessions(
-    compteId: string,
-    saufSessionId?: string,
+    compteId: number,
+    saufSessionId?: number,
     client: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
     await client.session.updateMany({
@@ -88,7 +97,7 @@ export class SessionService {
     return createHash('sha256').update(jeton).digest('hex');
   }
 
-  // Date d'expiration d'une session (DUREE_SESSION_JOURS, 30 jours par défaut)
+  // Date d'expiration d'une session (DUREE_SESSION_JOURS, 7 jours par défaut)
   private calculerExpiration(): Date {
     const jours = Number(this.config.get('DUREE_SESSION_JOURS'));
     const duree = Number.isFinite(jours) && jours > 0 ? jours : DUREE_SESSION_JOURS_PAR_DEFAUT;
