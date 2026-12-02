@@ -5,6 +5,7 @@ import { AccountsModule } from './accounts/accounts.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { ConsentsModule } from './consents/consents.module';
 import { FiltreExceptions } from './common/filters/filtre-exceptions.filter';
 import { JournalModule } from './journal/journal.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -16,6 +17,7 @@ import { PrismaModule } from './prisma/prisma.module';
     JournalModule,
     AuthModule,
     AccountsModule,
+    ConsentsModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_FILTER, useClass: FiltreExceptions }],
