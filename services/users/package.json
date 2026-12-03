@@ -2,14 +2,14 @@
   "name": "lightway-users",
   "version": "1.0.0",
   "scripts": {
-    "build": "npx prisma generate && nest build",
+    "build": "npx prisma@5 generate && nest build",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest --passWithNoTests",
-    "prisma:migrate:dev": "npx prisma migrate dev",
-    "prisma:migrate:deploy": "npx prisma migrate deploy",
-    "seed": "npx prisma db seed"
+    "prisma:migrate:dev": "npx prisma@5 migrate dev",
+    "prisma:migrate:deploy": "npx prisma@5 migrate deploy",
+    "seed": "npx prisma@5 db seed"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
