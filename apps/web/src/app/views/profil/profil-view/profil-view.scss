@@ -1,0 +1,57 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--couleur-texte);
+}
+
+.colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+  max-width: 760px;
+}
+
+.droite {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.nom {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.pastilles {
+  display: flex;
+  gap: 8px;
+}
+
+.ligne-mot-de-passe {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--couleur-texte-secondaire);
+}
+
+.texte-session {
+  margin: 0;
+  font-size: 14px;
+  color: var(--couleur-texte-secondaire);
+}

@@ -1,0 +1,7 @@
+<div class="bascule" [class.courte]="courte()">
+  @for (option of options; track option) {
+    <button type="button" [class.actif]="option === valeur()" (click)="changement.emit(option)">
+      {{ etiquette(option) }}
+    </button>
+  }
+</div>

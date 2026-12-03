@@ -1,0 +1,8 @@
+<div class="carte">
+  @for (ligne of lignes(); track ligne.titre) {
+    <div class="ligne">
+      <span class="titre">{{ ligne.titre }}</span>
+      <span class="valeur">{{ ligne.valeur }}</span>
+    </div>
+  }
+</div>

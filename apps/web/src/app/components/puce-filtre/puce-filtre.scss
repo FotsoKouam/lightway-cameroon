@@ -1,0 +1,21 @@
+:host {
+  display: inline-block;
+}
+
+button {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 999px;
+  background: var(--couleur-blanc);
+  color: var(--couleur-texte);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.actif {
+  border-color: var(--couleur-bleu);
+  background: var(--couleur-bleu);
+  color: var(--couleur-blanc);
+}

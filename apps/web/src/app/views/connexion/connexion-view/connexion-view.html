@@ -1,0 +1,50 @@
+<section class="page">
+  <div class="gauche">
+    <div class="marque">
+      <img class="logo" src="logo-lightway.png" alt="" />
+      <div class="marque-texte">
+        <span class="nom">LightWay</span>
+        <span class="pays">CAMEROON</span>
+      </div>
+    </div>
+
+    <div class="message">
+      <h1>Plateforme d’administration</h1>
+      <p>La route éclairée, la sécurité anticipée</p>
+    </div>
+
+    <svg class="trace" viewBox="0 0 400 220" aria-hidden="true">
+      <line x1="0" y1="215" x2="365" y2="35" stroke-width="6" stroke-linecap="round"></line>
+      <circle cx="365" cy="35" r="11"></circle>
+    </svg>
+  </div>
+
+  <div class="droite">
+    <div class="langue">
+      <app-bascule-langue [courte]="true" [valeur]="langue()" (changement)="changerLangue.emit($event)" />
+    </div>
+
+    <form class="formulaire" (submit)="soumettre($event)">
+      <div>
+        <h2>Connexion administrateur</h2>
+        <p class="sous-titre">Réservé aux comptes administrateurs.</p>
+      </div>
+
+      <app-champ-texte
+        libelle="Identifiant"
+        [valeur]="identifiant()"
+        (changement)="identifiant.set($event)"
+      />
+      <app-champ-texte
+        libelle="Mot de passe"
+        type="password"
+        [valeur]="motDePasse()"
+        (changement)="motDePasse.set($event)"
+      />
+
+      <app-message [texte]="erreur()" type="erreur" />
+
+      <app-bouton texte="Se connecter" type="submit" />
+    </form>
+  </div>
+</section>

@@ -1,0 +1,23 @@
+<app-carte>
+  <div class="entete">
+    <div>
+      <h2>Journal récent</h2>
+      <p class="sous-titre">Dernières opérations sensibles</p>
+    </div>
+    <span class="point"></span>
+  </div>
+
+  <ul>
+    @for (operation of operations(); track operation.id) {
+      <li [class.alerte]="operation.type === 'blocage'">
+        <app-puce-icone [nom]="icone(operation.type)" [couleur]="couleur(operation.type)" />
+        <div>
+          <p class="titre">{{ operation.titre }}</p>
+          <p class="detail">{{ operation.detail }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <button type="button" class="lien" (click)="consulter.emit()">Consulter tout le journal</button>
+</app-carte>

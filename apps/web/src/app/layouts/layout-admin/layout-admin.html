@@ -1,0 +1,52 @@
+<div class="page">
+  <aside class="menu">
+    <div class="logo">
+      <img class="logo-image" src="logo-lightway.png" alt="" />
+      <div class="logo-texte">
+        <span class="nom">LightWay</span>
+        <span class="pays">CAMEROON</span>
+      </div>
+    </div>
+
+    <nav class="liens">
+      <a class="lien" routerLink="/dashboard" routerLinkActive="actif">
+        <app-icone nom="utilisateur" [taille]="18" />
+        <span>Tableau de bord</span>
+      </a>
+      <span class="lien">
+        <app-icone nom="document" [taille]="18" />
+        <span>Journal des opérations</span>
+      </span>
+    </nav>
+
+    <p class="section">Autres services</p>
+    <nav class="liens">
+      <span class="lien inactif">
+        <app-icone nom="position" [taille]="18" />
+        <span>Points routiers</span>
+      </span>
+      <span class="lien inactif">
+        <app-icone nom="alerte" [taille]="18" />
+        <span>Événements</span>
+      </span>
+      <span class="lien inactif">
+        <app-icone nom="statistiques" [taille]="18" />
+        <span>Statistiques</span>
+      </span>
+    </nav>
+
+    <a class="profil" routerLink="/profil" routerLinkActive="actif">
+      <span class="initiales">{{ lettres() }}</span>
+      <span class="profil-texte">
+        @if (vm.compte(); as compte) {
+          <strong>{{ compte.nom }}</strong>
+        }
+        <span>Admin</span>
+      </span>
+    </a>
+  </aside>
+
+  <section class="contenu">
+    <router-outlet />
+  </section>
+</div>

@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.barre {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--couleur-bordure);
+}
+
+span.actif {
+  background: var(--couleur-ocre);
+}

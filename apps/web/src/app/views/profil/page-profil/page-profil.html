@@ -1,0 +1,13 @@
+<main>
+  @if (vm.compte(); as compte) {
+    <app-profil-view
+      [compte]="compte"
+      [message]="vm.message()"
+      (modifier)="vm.ouvrirModifier()"
+      (motDePasse)="vm.ouvrirMotDePasse()"
+      (deconnexion)="vm.seDeconnecter()"
+    />
+  } @else {
+    <p>Chargement…</p>
+  }
+</main>

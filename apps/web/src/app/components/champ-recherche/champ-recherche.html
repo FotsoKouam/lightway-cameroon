@@ -1,0 +1,10 @@
+<label>
+  <app-icone nom="recherche" [taille]="18" />
+  <input
+    #champ
+    type="text"
+    [placeholder]="placeholder()"
+    [value]="valeur()"
+    (input)="changement.emit(champ.value)"
+  />
+</label>

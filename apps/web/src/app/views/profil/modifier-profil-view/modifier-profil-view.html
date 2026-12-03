@@ -1,0 +1,28 @@
+<app-lien-retour texte="Mon profil" (clic)="retour.emit()" />
+<h1>Modifier mon profil</h1>
+
+<app-carte>
+  <app-avatar [nom]="compte().nom" [taille]="56" />
+
+  <app-champ-texte libelle="Nom complet" [valeur]="nom()" (changement)="nom.set($event)" />
+  <app-champ-texte
+    libelle="Téléphone"
+    type="tel"
+    [chiffresSeulement]="true"
+    [valeur]="telephone()"
+    (changement)="telephone.set($event)"
+  />
+  <div class="groupe-langue">
+    <span>Langue</span>
+    <app-bascule-langue [valeur]="langue()" (changement)="langue.set($event)" />
+  </div>
+
+  <p class="note">Le type de compte et l’identifiant ne peuvent pas être modifiés.</p>
+
+  <app-message [texte]="erreur()" type="erreur" />
+
+  <div class="boutons">
+    <app-bouton texte="Annuler" variante="contour" (clic)="annuler.emit()" />
+    <app-bouton texte="Enregistrer" (clic)="valider()" />
+  </div>
+</app-carte>

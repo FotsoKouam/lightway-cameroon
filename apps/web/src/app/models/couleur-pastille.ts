@@ -1,0 +1,1 @@
+export type CouleurPastille = 'bleu' | 'vert' | 'orange' | 'rouge' | 'gris' | 'neutre';

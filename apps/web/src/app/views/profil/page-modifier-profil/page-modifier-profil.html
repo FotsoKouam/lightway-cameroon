@@ -1,0 +1,13 @@
+<main>
+  @if (vm.compte(); as compte) {
+    <app-modifier-profil-view
+      [compte]="compte"
+      [erreur]="vm.erreurProfil()"
+      (enregistrer)="vm.validerProfil($event)"
+      (annuler)="vm.ouvrirProfil()"
+      (retour)="vm.ouvrirProfil()"
+    />
+  } @else {
+    <p>Chargement…</p>
+  }
+</main>

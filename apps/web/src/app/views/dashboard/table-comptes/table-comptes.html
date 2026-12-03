@@ -1,0 +1,69 @@
+<div class="barre">
+  <app-champ-recherche
+    placeholder="Nom ou identifiant"
+    [valeur]="recherche()"
+    (changement)="rechercher.emit($event)"
+  />
+  <app-puce-filtre texte="Tous" [actif]="filtre() === 'tous'" (clic)="filtrer.emit('tous')" />
+  <app-puce-filtre
+    [texte]="'En attente de droits · ' + nbEnAttente()"
+    [actif]="filtre() === 'attente'"
+    (clic)="filtrer.emit('attente')"
+  />
+  <app-puce-filtre
+    [texte]="'Bloqués · ' + nbBloques()"
+    [actif]="filtre() === 'bloques'"
+    (clic)="filtrer.emit('bloques')"
+  />
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Compte</th>
+      <th>Nature</th>
+      <th>Statut</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (compte of comptes(); track compte.identifiant) {
+      <tr [class.bloque]="compte.statut === 'Bloqué'">
+        <td>
+          <div class="compte">
+            <app-avatar [nom]="compte.nom" [taille]="36" [clair]="compte.nature !== 'Administrateur'" />
+            <div>
+              <p class="nom">{{ compte.nom }}</p>
+              <p class="detail">{{ compte.detail }}</p>
+            </div>
+          </div>
+        </td>
+        <td><app-pastille [texte]="compte.nature" couleur="gris" /></td>
+        <td>
+          <app-pastille [texte]="compte.statut" [couleur]="lireCouleur(compte.statut)" [point]="true" />
+        </td>
+        <td>
+          <app-bouton
+            [texte]="lireAction(compte).libelle"
+            [variante]="lireAction(compte).variante"
+            [petit]="true"
+            (clic)="demander(compte)"
+          />
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="4" class="vide">Aucun compte ne correspond à votre recherche.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<app-pagination
+  [page]="page()"
+  [pages]="pages()"
+  [intervalle]="intervalle()"
+  (precedent)="precedent.emit()"
+  (suivant)="suivant.emit()"
+  (aller)="aller.emit($event)"
+/>

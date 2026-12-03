@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+button {
+  width: 100%;
+  height: var(--hauteur-bouton);
+  border-radius: var(--rayon);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.petit {
+  width: auto;
+  height: 36px;
+  padding: 0 24px;
+  font-size: 14px;
+}
+
+.plein {
+  border: none;
+  background: var(--couleur-bleu);
+  color: var(--couleur-blanc);
+}
+
+.contour {
+  border: 1px solid var(--couleur-bleu);
+  background: var(--couleur-blanc);
+  color: var(--couleur-bleu);
+}
+
+.danger {
+  border: 1px solid var(--couleur-erreur);
+  background: var(--couleur-blanc);
+  color: var(--couleur-erreur);
+}
