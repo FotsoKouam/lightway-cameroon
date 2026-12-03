@@ -46,12 +46,45 @@ jobs:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: services/users/package-lock.json
-      - run: npm ci
+      # Vérifié avant toute écriture en base : si le seed échouait après la migration,
+      # la base serait modifiée sans que le nouveau code soit déployé.
+      - name: Check deploy secrets
+        run: |
+          manquants=""
+          for nom in USERS_DATABASE_URL USERS_DIRECT_URL USERS_ADMIN_IDENTIFIANT USERS_ADMIN_MOT_DE_PASSE RENDER_USERS_DEPLOY_HOOK; do
+            if [ -z "${!nom}" ]; then manquants="$manquants $nom"; fi
+          done
+          if [ -n "$manquants" ]; then
+            echo "::error::Secrets GitHub manquants :$manquants"
+            exit 1
+          fi
+          longueur=${#USERS_ADMIN_MOT_DE_PASSE}
+          if [ "$longueur" -lt 8 ] || [ "$longueur" -gt 128 ]; then
+            echo "::error::USERS_ADMIN_MOT_DE_PASSE doit contenir entre 8 et 128 caractères"
+            exit 1
+          fi
+        env:
+          USERS_DATABASE_URL: ${{ secrets.USERS_DATABASE_URL }}
+          USERS_DIRECT_URL: ${{ secrets.USERS_DIRECT_URL }}
+          USERS_ADMIN_IDENTIFIANT: ${{ secrets.USERS_ADMIN_IDENTIFIANT }}
+          USERS_ADMIN_MOT_DE_PASSE: ${{ secrets.USERS_ADMIN_MOT_DE_PASSE }}
+          RENDER_USERS_DEPLOY_HOOK: ${{ secrets.RENDER_USERS_DEPLOY_HOOK }}
       - name: Run migrations
         run: npm run prisma:migrate:deploy
         env:
           DATABASE_URL: ${{ secrets.USERS_DATABASE_URL }}
           DIRECT_URL: ${{ secrets.USERS_DIRECT_URL }}
+      # Idempotent : met à jour le catalogue des droits et ne crée le premier
+      # administrateur que s'il n'en existe aucun. Il peut donc tourner à chaque déploiement.
+      - name: Seed database
+        run: npm run seed
+        env:
+          DATABASE_URL: ${{ secrets.USERS_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.USERS_DIRECT_URL }}
+          ADMIN_IDENTIFIANT: ${{ secrets.USERS_ADMIN_IDENTIFIANT }}
+          ADMIN_MOT_DE_PASSE: ${{ secrets.USERS_ADMIN_MOT_DE_PASSE }}
+          ADMIN_NOM: ${{ secrets.USERS_ADMIN_NOM }}
+          ADMIN_CONTACT: ${{ secrets.USERS_ADMIN_CONTACT }}
       - name: Trigger Render deploy
         run: curl -fsS -X POST "$RENDER_USERS_DEPLOY_HOOK"
         env:

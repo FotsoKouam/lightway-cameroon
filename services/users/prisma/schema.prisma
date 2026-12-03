@@ -8,34 +8,193 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-enum Kind {
-  USER
-  ADMIN
-  ENTERPRISE
-  INSTITUTIONAL
+// L'ordre des valeurs suit celui de la base (PostgreSQL ne réordonne pas un enum).
+enum NatureCompte {
+  UTILISATEUR
+  CONDUCTEUR
+  ADMINISTRATEUR
+  ENTREPRISE
+  INSTITUTION
 }
 
-enum Language {
+enum StatutCompte {
+  ACTIF
+  BLOQUE
+  EN_ATTENTE_DROITS
+  BLOQUE_TEMPORAIREMENT
+  // Droit de retrait (loi n° 2024/017) : le compte est anonymisé, jamais supprimé
+  SUPPRIME
+}
+
+enum Langue {
   FR
   EN
 }
 
-enum Status {
-  ACTIVE
-  BLOCKED
-  PENDING
+enum TypeAction {
+  CONNEXION_ADMIN
+  CREATION
+  MODIFICATION
+  DESACTIVATION
+  VALIDATION
+  REJET
+  ATTRIBUTION_DROITS
+  BLOCAGE
 }
 
-model Account {
-  id               String   @id @default(uuid())
-  identifier       String   @unique
-  contact          String?
-  name             String
-  passwordHash     String
-  kind             Kind     @default(USER)
-  language         Language @default(FR)
-  status           Status   @default(PENDING)
-  failedLoginCount Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+enum ObjetConsentement {
+  COLLECTE_POSITION
+  DONNEES_CONDUITE
+  PARTAGE_SCORE
+}
+
+enum StatutConsentement {
+  ACCORDE
+  RETIRE
+}
+
+// Les identifiants sont des entiers auto-incrémentés, comme l'exige le contrat d'API.
+
+// Classe abstraite Compte : Utilisateur, Conducteur et Administrateur sont
+// distingués par « nature » ; Institution et Entreprise ont leur propre table.
+model Compte {
+  id                Int          @id @default(autoincrement())
+  identifiant       String       @unique
+  motDePasseHache   String
+  nom               String
+  contact           String?
+  nature            NatureCompte @default(UTILISATEUR)
+  langue            Langue       @default(FR)
+  statut            StatutCompte @default(ACTIF)
+  nbEchecsConnexion Int          @default(0)
+  bloqueJusquA      DateTime?
+  motifBlocage      String?
+  derniereConnexion DateTime?
+  dateSuppression   DateTime?
+  // Réputation de contributeur (utilisateur et conducteur), mise à jour par le service communautaire
+  reputation        Float        @default(0)
+  dateCreation      DateTime     @default(now())
+  dateModification  DateTime     @updatedAt
+
+  institution       Institution?
+  entreprise        Entreprise?
+  droits            CompteDroit[]                @relation("DroitsDuCompte")
+  droitsAttribues   CompteDroit[]                @relation("DroitsAttribuesPar")
+  consentements     Consentement[]
+  journalOperations JournalOperation[]
+  sessions          Session[]
+  reinitialisations ReinitialisationMotDePasse[]
+
+  @@index([nature])
+  @@index([statut])
+}
+
+// Une session par appareil connecté ; le jeton de rafraîchissement est stocké haché
+model Session {
+  id             Int       @id @default(autoincrement())
+  compteId       Int
+  jetonHache     String    @unique
+  appareil       String?
+  dateCreation   DateTime  @default(now())
+  dateExpiration DateTime
+  dateRevocation DateTime?
+
+  compte Compte @relation(fields: [compteId], references: [id], onDelete: Cascade)
+
+  @@index([compteId])
+}
+
+model ReinitialisationMotDePasse {
+  id              Int       @id @default(autoincrement())
+  compteId        Int
+  codeHache       String
+  // Le code est invalidé après 5 essais erronés
+  nbTentatives    Int       @default(0)
+  dateCreation    DateTime  @default(now())
+  dateExpiration  DateTime
+  dateUtilisation DateTime?
+
+  compte Compte @relation(fields: [compteId], references: [id], onDelete: Cascade)
+
+  @@index([compteId])
+}
+
+model Institution {
+  compteId        Int    @id
+  nomInstitution  String
+  typeInstitution String
+
+  compte Compte @relation(fields: [compteId], references: [id], onDelete: Cascade)
+}
+
+model Entreprise {
+  compteId        Int    @id
+  raisonSociale   String
+  secteurActivite String
+
+  compte             Compte         @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  consentementsRecus Consentement[]
+}
+
+model DroitAcces {
+  id      Int    @id @default(autoincrement())
+  code    String @unique
+  libelle String
+
+  comptes CompteDroit[]
+}
+
+// Association Compte « possède » DroitAcces, avec la trace de l'attribution
+model CompteDroit {
+  compteId        Int
+  droitId         Int
+  dateAttribution DateTime @default(now())
+  attribueParId   Int?
+
+  compte      Compte     @relation("DroitsDuCompte", fields: [compteId], references: [id], onDelete: Cascade)
+  droit       DroitAcces @relation(fields: [droitId], references: [id], onDelete: Cascade)
+  attribuePar Compte?    @relation("DroitsAttribuesPar", fields: [attribueParId], references: [id], onDelete: SetNull)
+
+  @@id([compteId, droitId])
+  @@index([droitId])
+}
+
+// Un nouvel octroi crée une nouvelle ligne : l'historique des consentements est conservé.
+// Un seul consentement ACCORDE par (compte, objet, entreprise) : garanti par le
+// trigger « consentement_unique_accorde » (voir la migration), que Prisma ne sait pas décrire.
+model Consentement {
+  id                       Int                @id @default(autoincrement())
+  compteId                 Int
+  objet                    ObjetConsentement
+  statut                   StatutConsentement @default(ACCORDE)
+  dateOctroi               DateTime           @default(now())
+  dateRetrait              DateTime?
+  // Renseigné uniquement pour PARTAGE_SCORE
+  entrepriseBeneficiaireId Int?
+
+  compte                 Compte      @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  entrepriseBeneficiaire Entreprise? @relation(fields: [entrepriseBeneficiaireId], references: [compteId], onDelete: Cascade)
+
+  @@index([compteId, objet, statut])
+  @@index([entrepriseBeneficiaireId])
+}
+
+// Reçoit aussi les opérations sensibles des autres services
+model JournalOperation {
+  id            Int        @id @default(autoincrement())
+  dateHeure     DateTime   @default(now())
+  // Null pour une action du système (ex. blocage automatique)
+  auteurId      Int?
+  typeAction    TypeAction
+  serviceSource String     @default("utilisateurs")
+  typeCible     String
+  // Texte : la cible peut appartenir à un autre service (ex. un événement)
+  idCible       String?
+  detail        String?
+
+  auteur Compte? @relation(fields: [auteurId], references: [id], onDelete: Restrict)
+
+  @@index([dateHeure])
+  @@index([auteurId])
+  @@index([typeCible, idCible])
 }
