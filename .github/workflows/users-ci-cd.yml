@@ -46,8 +46,8 @@ jobs:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: services/users/package-lock.json
-      # Vérifié avant toute écriture en base : si le seed échouait après la migration,
-      # la base serait modifiée sans que le nouveau code soit déployé.
+      - name: Install dependencies
+        run: npm ci
       - name: Check deploy secrets
         run: |
           manquants=""
@@ -74,8 +74,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.USERS_DATABASE_URL }}
           DIRECT_URL: ${{ secrets.USERS_DIRECT_URL }}
-      # Idempotent : met à jour le catalogue des droits et ne crée le premier
-      # administrateur que s'il n'en existe aucun. Il peut donc tourner à chaque déploiement.
       - name: Seed database
         run: npm run seed
         env:
