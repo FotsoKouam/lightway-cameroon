@@ -1,0 +1,124 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  min-height: 100vh;
+}
+
+.gauche {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 96px;
+  overflow: hidden;
+  padding: 48px;
+  background: linear-gradient(180deg, var(--couleur-bleu) 0%, var(--couleur-bleu-fonce) 100%);
+  color: var(--couleur-blanc);
+}
+
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  width: 88px;
+  height: 88px;
+  border-radius: 20px;
+  object-fit: contain;
+  background: var(--couleur-fond);
+}
+
+.marque-texte {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.nom {
+  font-size: 34px;
+}
+
+.pays {
+  font-size: 30px;
+  color: var(--couleur-ocre);
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.message p {
+  margin: 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.trace {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+}
+
+.trace line {
+  stroke: var(--couleur-bleu-trace);
+}
+
+.trace circle {
+  fill: var(--couleur-ocre);
+}
+
+.droite {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: var(--couleur-fond);
+}
+
+.langue {
+  position: absolute;
+  top: 32px;
+  right: 32px;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 380px;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--couleur-texte);
+}
+
+.sous-titre {
+  margin: 0;
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+}
+
+@media (max-width: 800px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .gauche {
+    display: none;
+  }
+}

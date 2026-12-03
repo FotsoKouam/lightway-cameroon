@@ -1,0 +1,38 @@
+:host {
+  display: inline-block;
+}
+
+span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bleu {
+  background: var(--couleur-bleu-clair);
+  color: var(--couleur-bleu);
+}
+
+.vert {
+  background: var(--couleur-vert-clair);
+  color: var(--couleur-vert);
+}
+
+.orange {
+  background: var(--couleur-ocre-clair);
+  color: var(--couleur-ocre-fonce);
+}
+
+.rouge {
+  background: var(--couleur-erreur-clair);
+  color: var(--couleur-erreur);
+}
+
+.gris,
+.neutre {
+  background: var(--couleur-fond-champ);
+  color: var(--couleur-texte-secondaire);
+}

@@ -1,0 +1,5 @@
+<div class="barre" role="img" [attr.aria-label]="'Force du mot de passe : ' + force() + ' sur 3'">
+  @for (segment of segments; track segment) {
+    <span [class.actif]="segment <= force()"></span>
+  }
+</div>

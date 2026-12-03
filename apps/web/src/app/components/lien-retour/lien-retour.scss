@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+  cursor: pointer;
+}

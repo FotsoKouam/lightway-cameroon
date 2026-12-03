@@ -1,0 +1,10 @@
+<div class="pagination">
+  <span>{{ intervalle() }}</span>
+  <div class="boutons">
+    <button type="button" aria-label="Page précédente" [disabled]="page() <= 1" (click)="precedent.emit()">‹</button>
+    @for (numero of pages(); track numero) {
+      <button type="button" [class.actif]="numero === page()" (click)="aller.emit(numero)">{{ numero }}</button>
+    }
+    <button type="button" aria-label="Page suivante" [disabled]="page() >= pages().length" (click)="suivant.emit()">›</button>
+  </div>
+</div>

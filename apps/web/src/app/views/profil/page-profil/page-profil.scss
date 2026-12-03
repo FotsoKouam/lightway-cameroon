@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--couleur-texte);
+}

@@ -1,0 +1,37 @@
+<app-lien-retour texte="Mon profil" (clic)="retour.emit()" />
+<h1>Changer le mot de passe</h1>
+
+<app-carte>
+  <app-champ-texte
+    libelle="Mot de passe actuel"
+    type="password"
+    [valeur]="ancien()"
+    [erreur]="erreurs().ancien"
+    (changement)="ancien.set($event)"
+  />
+
+  <div class="groupe">
+    <app-champ-texte
+      libelle="Nouveau mot de passe"
+      type="password"
+      [valeur]="nouveau()"
+      [erreur]="erreurs().nouveau"
+      (changement)="nouveau.set($event)"
+    />
+    <app-barre-force [force]="force()" />
+    <p class="note">8 caractères minimum</p>
+  </div>
+
+  <app-champ-texte
+    libelle="Confirmer le mot de passe"
+    type="password"
+    [valeur]="confirmation()"
+    [erreur]="erreurs().confirmation"
+    (changement)="confirmation.set($event)"
+  />
+
+  <div class="boutons">
+    <app-bouton texte="Annuler" variante="contour" (clic)="annuler.emit()" />
+    <app-bouton texte="Enregistrer" (clic)="valider()" />
+  </div>
+</app-carte>

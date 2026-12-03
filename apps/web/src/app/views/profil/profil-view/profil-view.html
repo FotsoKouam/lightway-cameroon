@@ -1,0 +1,35 @@
+<h1>Mon profil</h1>
+
+<app-message [texte]="message()" type="succes" />
+
+<div class="colonnes">
+  <app-carte>
+    <div class="identite">
+      <app-avatar [nom]="compte().nom" [taille]="56" />
+      <div>
+        <p class="nom">{{ compte().nom }}</p>
+        <div class="pastilles">
+          <app-pastille [texte]="compte().type" couleur="bleu" />
+          <app-pastille [texte]="compte().statut" couleur="vert" />
+        </div>
+      </div>
+    </div>
+    <app-carte-infos [lignes]="lignes()" />
+    <app-bouton texte="Modifier mon profil" (clic)="modifier.emit()" />
+  </app-carte>
+
+  <div class="droite">
+    <app-carte titre="Sécurité">
+      <div class="ligne-mot-de-passe">
+        <span>Mot de passe</span>
+        <span>••••••••</span>
+      </div>
+      <app-bouton texte="Changer le mot de passe" variante="contour" (clic)="motDePasse.emit()" />
+    </app-carte>
+
+    <app-carte titre="Session">
+      <p class="texte-session">Connecté en tant qu’administrateur.</p>
+      <app-bouton texte="Se déconnecter" variante="danger" [petit]="true" (clic)="deconnexion.emit()" />
+    </app-carte>
+  </div>
+</div>

@@ -1,0 +1,6 @@
+<app-connexion-view
+  [erreur]="vm.erreur()"
+  [langue]="vm.langue()"
+  (connexion)="vm.seConnecter($event)"
+  (changerLangue)="vm.changerLangue($event)"
+/>

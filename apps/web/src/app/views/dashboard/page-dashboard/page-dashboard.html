@@ -1,0 +1,77 @@
+<main>
+  <header class="entete">
+    <div>
+      <h1>Gestion des comptes</h1>
+      <p class="sous-titre">Comptes, droits d’accès et statuts de tous les profils de la plateforme.</p>
+    </div>
+    <div class="actions">
+      <app-bouton texte="Créer un administrateur" [petit]="true" (clic)="vm.creerAdministrateur()" />
+    </div>
+  </header>
+
+  <app-message [texte]="vm.message()" type="succes" />
+
+  @if (vm.statistiques(); as stats) {
+    <section class="statistiques">
+      <app-carte-statistique
+        titre="Comptes actifs"
+        [valeur]="stats.comptesActifs"
+        [etiquette]="'+' + stats.nouveauxCetteSemaine + ' cette semaine'"
+        note="Utilisateurs et conducteurs"
+        icone="utilisateur"
+        couleur="bleu"
+        couleurEtiquette="vert"
+      />
+      <app-carte-statistique
+        titre="En attente de droits"
+        [valeur]="stats.enAttenteDroits"
+        etiquette="À traiter"
+        note="Institutions et entreprises"
+        icone="horloge"
+        couleur="orange"
+        couleurEtiquette="orange"
+      />
+      <app-carte-statistique
+        titre="Comptes bloqués"
+        [valeur]="stats.comptesBloques"
+        etiquette="Action requise"
+        note="Bloqués ou verrouillés"
+        icone="cadenas"
+        couleur="rouge"
+        couleurEtiquette="rouge"
+      />
+      <app-carte-statistique
+        titre="Consentements position"
+        [valeur]="stats.consentementPosition + ' %'"
+        etiquette="Loi 2024/017"
+        note="Collecte de position accordée"
+        icone="validation"
+        couleur="vert"
+        couleurEtiquette="bleu"
+      />
+    </section>
+  }
+
+  <section class="principal">
+    <app-carte>
+      <app-table-comptes
+        [comptes]="vm.comptesPage()"
+        [recherche]="vm.recherche()"
+        [filtre]="vm.filtre()"
+        [nbEnAttente]="vm.nbEnAttente()"
+        [nbBloques]="vm.nbBloques()"
+        [page]="vm.page()"
+        [pages]="vm.pages()"
+        [intervalle]="vm.intervalle()"
+        (rechercher)="vm.changerRecherche($event)"
+        (filtrer)="vm.changerFiltre($event)"
+        (action)="vm.executer($event)"
+        (precedent)="vm.pagePrecedente()"
+        (suivant)="vm.pageSuivante()"
+        (aller)="vm.allerPage($event)"
+      />
+    </app-carte>
+
+    <app-journal-recent [operations]="vm.journal()" (consulter)="vm.consulterJournal()" />
+  </section>
+</main>

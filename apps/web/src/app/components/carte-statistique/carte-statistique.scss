@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--couleur-blanc);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 16px;
+}
+
+.haut {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.titre,
+.note {
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+}
+
+.milieu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.valeur {
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--couleur-texte);
+}

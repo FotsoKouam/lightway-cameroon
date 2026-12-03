@@ -1,0 +1,60 @@
+<svg
+  [attr.width]="taille()"
+  [attr.height]="taille()"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  @switch (nom()) {
+    @case ('utilisateur') {
+      <circle cx="12" cy="8" r="4"></circle>
+      <path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>
+    }
+    @case ('document') {
+      <path d="M6 3h9l4 4v14H6z"></path>
+      <path d="M9 12h7M9 16h7M9 8h3"></path>
+    }
+    @case ('position') {
+      <path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"></path>
+      <circle cx="12" cy="9" r="2.5"></circle>
+    }
+    @case ('alerte') {
+      <path d="M12 3 2 20h20zM12 10v4M12 17v.5"></path>
+    }
+    @case ('statistiques') {
+      <path d="M5 21V11M12 21V4M19 21v-8"></path>
+    }
+    @case ('horloge') {
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 7v5l3 2"></path>
+    }
+    @case ('cadenas') {
+      <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+      <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+    }
+    @case ('validation') {
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="m8 12 3 3 5-6"></path>
+    }
+    @case ('plus') {
+      <path d="M12 5v14M5 12h14"></path>
+    }
+    @case ('exclamation') {
+      <path d="M12 6v8M12 18v.5"></path>
+    }
+    @case ('fleche') {
+      <path d="M5 12h14M13 6l6 6-6 6"></path>
+    }
+    @case ('recherche') {
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-4-4"></path>
+    }
+    @case ('coche') {
+      <path d="m5 12 4 4 10-10"></path>
+    }
+  }
+</svg>

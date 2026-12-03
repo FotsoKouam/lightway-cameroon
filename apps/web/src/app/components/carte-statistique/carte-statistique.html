@@ -1,0 +1,13 @@
+<div class="carte">
+  <div class="haut">
+    <span class="titre">{{ titre() }}</span>
+    <app-puce-icone [nom]="icone()" [couleur]="couleur()" />
+  </div>
+  <div class="milieu">
+    <span class="valeur">{{ valeur() }}</span>
+    @if (etiquette() !== '') {
+      <app-pastille [texte]="etiquette()" [couleur]="couleurEtiquette()" />
+    }
+  </div>
+  <span class="note">{{ note() }}</span>
+</div>

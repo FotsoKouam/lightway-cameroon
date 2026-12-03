@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.bascule {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--rayon);
+  background: var(--couleur-fond-champ);
+}
+
+button {
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--couleur-texte);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.actif {
+  background: var(--couleur-bleu);
+  color: var(--couleur-blanc);
+}
+
+.bascule.courte {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  padding: 3px;
+}
+
+.courte button {
+  height: 26px;
+  padding: 0 14px;
+  font-size: 12px;
+}

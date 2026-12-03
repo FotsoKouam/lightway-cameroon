@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+}
+
+.boutons {
+  display: flex;
+  gap: 6px;
+}
+
+button {
+  min-width: 32px;
+  height: 32px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  background: var(--couleur-blanc);
+  color: var(--couleur-texte);
+  cursor: pointer;
+}
+
+button.actif {
+  border-color: var(--couleur-bleu);
+  background: var(--couleur-bleu);
+  color: var(--couleur-blanc);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

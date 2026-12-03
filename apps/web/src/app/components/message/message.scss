@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+p {
+  margin: 0;
+}
+
+.succes {
+  color: var(--couleur-vert);
+}
+
+.erreur {
+  color: var(--couleur-erreur);
+}
