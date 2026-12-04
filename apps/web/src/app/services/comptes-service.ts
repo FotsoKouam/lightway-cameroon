@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { CompteResume, StatutCompte } from '../models/compte-resume';
@@ -110,9 +110,8 @@ function versOperationJournal(api: EntreeJournalApi): OperationJournal {
 
 @Injectable({ providedIn: 'root' })
 export class ComptesService {
+  private readonly http = inject(HttpClient);
   private readonly base = environment.gatewayUrl;
-
-  constructor(private readonly http: HttpClient) {}
 
   lireComptes(): Observable<CompteResume[]> {
     return this.http

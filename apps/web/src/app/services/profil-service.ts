@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
@@ -31,9 +31,8 @@ function versCompte(api: CompteApi): Compte {
 
 @Injectable({ providedIn: 'root' })
 export class ProfilService {
+  private readonly http = inject(HttpClient);
   private readonly base = environment.gatewayUrl;
-
-  constructor(private readonly http: HttpClient) {}
 
   lireMonProfil(): Observable<Compte> {
     return this.http.get<CompteApi>(`${this.base}/api/profil`).pipe(map(versCompte));

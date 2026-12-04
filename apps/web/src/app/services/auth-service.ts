@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Identifiants } from '../models/identifiants';
@@ -21,9 +21,8 @@ interface ReponseSession {
 export class AuthService {
   connecte = signal(!!localStorage.getItem('accessToken'));
 
+  private readonly http = inject(HttpClient);
   private readonly base = environment.gatewayUrl;
-
-  constructor(private readonly http: HttpClient) {}
 
   seConnecter(donnees: Identifiants): Observable<ReponseSession> {
     return this.http
