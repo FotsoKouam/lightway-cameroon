@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { CompteResume, DemandeAction, FiltreComptes } from '../models/compte-resume';
 import { OperationJournal } from '../models/operation-journal';
 import { StatistiquesComptes } from '../models/statistiques';
@@ -8,6 +9,7 @@ import { filtrerComptes } from '../utils/comptes';
 @Injectable({ providedIn: 'root' })
 export class DashboardViewmodel {
   private comptesService = inject(ComptesService);
+  private router = inject(Router);
   private parPage = 5;
 
   statistiques = signal<StatistiquesComptes | null>(null);
@@ -104,15 +106,15 @@ export class DashboardViewmodel {
       this.comptesService.attribuerDroits(identifiant).subscribe(() => this.charger());
     }
     if (demande.type === 'detail') {
-      this.message.set('Le détail d’un compte sera ajouté plus tard.');
+      this.router.navigate(['/comptes', demande.compte.identifiant]);
     }
   }
 
   creerAdministrateur() {
-    this.message.set('Le formulaire de création d’un administrateur sera ajouté plus tard.');
+    this.router.navigate(['/comptes/creer-admin']);
   }
 
   consulterJournal() {
-    this.message.set('La page du journal des opérations sera ajoutée plus tard.');
+    this.message.set('Journal disponible dans le dashboard.');
   }
 }

@@ -1,0 +1,54 @@
+<main>
+  <app-lien-retour texte="Retour aux comptes" (clic)="retour()" />
+
+  <app-message [texte]="message()" type="succes" />
+  <app-message [texte]="erreur()" type="erreur" />
+
+  @if (compte(); as c) {
+    <header class="entete">
+      <div class="avatar-bloc">
+        <div class="avatar">{{ c.nom[0]?.toUpperCase() }}</div>
+        <div>
+          <h1>{{ c.nom }}</h1>
+          <p class="identifiant">{{ c.identifiant }}</p>
+        </div>
+      </div>
+      <app-pastille [texte]="statutLabel" [couleur]="couleur" />
+    </header>
+
+    <section class="infos">
+      <div class="info-grille">
+        <div class="info-ligne">
+          <span class="info-label">Nature</span>
+          <span class="info-valeur">{{ c.nature }}</span>
+        </div>
+        <div class="info-ligne">
+          <span class="info-label">Contact</span>
+          <span class="info-valeur">{{ c.contact ?? '—' }}</span>
+        </div>
+        <div class="info-ligne">
+          <span class="info-label">Langue</span>
+          <span class="info-valeur">{{ c.langue }}</span>
+        </div>
+        <div class="info-ligne">
+          <span class="info-label">Statut</span>
+          <span class="info-valeur">{{ statutLabel }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="actions">
+      @if (peutBloquer) {
+        <app-bouton texte="Bloquer le compte" variante="danger" (clic)="bloquer()" />
+      }
+      @if (peutDebloquer) {
+        <app-bouton texte="Débloquer le compte" (clic)="debloquer()" />
+      }
+      @if (peutAttribuer) {
+        <app-bouton texte="Attribuer les droits" (clic)="attribuer()" />
+      }
+    </section>
+  } @else if (!erreur()) {
+    <p class="chargement">Chargement…</p>
+  }
+</main>

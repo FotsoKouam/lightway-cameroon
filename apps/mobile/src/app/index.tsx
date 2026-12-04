@@ -28,7 +28,7 @@ export default function Index() {
 
        <View style={styles.brandHeader}>
             <Image
-                source={require('../../assets/logo-icone.png')}
+                source={require('../../assets/icon.png')}
                 style={styles.logoIcon}
                 resizeMode="contain"
             />
@@ -40,13 +40,6 @@ export default function Index() {
         </View>
 
         <View style={styles.markerArea}>
-           
-            <Image
-            source={require('../../assets/route-lightway.png')}
-            style={styles.roadImage}
-            resizeMode="contain"
-            />
-
             <View style={styles.marker}>
                 <View style={styles.outerRing} />
                 <View style={styles.innerRing} />
@@ -120,14 +113,7 @@ markerArea: {
   height: 320,
   marginTop: 48,
   alignItems: 'center',
-  position: 'relative',
-},
-roadImage: {
- position: 'absolute',
-  top: 95,
-  width: 325,
-  height: 260,
-  alignSelf: 'center',
+  justifyContent: 'center',
 },
 
 footer: {
@@ -188,7 +174,7 @@ logoIcon: {
 brandName: {
   color: '#FFFFFF',
   fontSize: 14,
- 
+
 },
 
 brandCountry: {

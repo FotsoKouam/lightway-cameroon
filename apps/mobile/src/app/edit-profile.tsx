@@ -1,18 +1,57 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState, useEffect } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Input from '../components/ui/Input';
 import ActionButton from '../components/ui/ActionButton';
+import { profilApi } from '../services/api';
 
 export default function EditProfile() {
   const router = useRouter();
-
-  const [nom, setNom] = useState('Anina Ngo');
-  const [telephone, setTelephone] = useState('+237 6XX XX XX XX');
-  const [identifiant, setIdentifiant] = useState('aminata.ngo');
+  const [nom, setNom] = useState('');
+  const [telephone, setTelephone] = useState('');
+  const [identifiant, setIdentifiant] = useState('');
   const [langue, setLangue] = useState<'FR' | 'EN'>('FR');
+  const [chargement, setChargement] = useState(true);
+  const [sauvegarde, setSauvegarde] = useState(false);
+
+  useEffect(() => {
+    profilApi
+      .lire()
+      .then((data) => {
+        setNom(data.nom);
+        setTelephone(data.contact ?? '');
+        setIdentifiant(data.identifiant);
+        setLangue(data.langue === 'EN' ? 'EN' : 'FR');
+      })
+      .catch((err: unknown) => {
+        const e = err as { status?: number; message?: string };
+        Alert.alert('Erreur ' + (e?.status ?? '?'), e?.message ?? JSON.stringify(err));
+      })
+      .finally(() => setChargement(false));
+  }, []);
+
+  async function handleSauvegarder() {
+    setSauvegarde(true);
+    try {
+      await profilApi.modifier({ nom: nom.trim(), contact: telephone.trim(), langue });
+      Alert.alert('Succès', 'Profil mis à jour.', [{ text: 'OK', onPress: () => router.back() }]);
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      Alert.alert('Erreur', e?.message ?? 'Impossible de mettre à jour le profil.');
+    } finally {
+      setSauvegarde(false);
+    }
+  }
+
+  if (chargement) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <ActivityIndicator size="large" color="#1E3A5F" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -27,152 +66,46 @@ export default function EditProfile() {
             >
               <Ionicons name="chevron-back" size={24} color="#1E3A5F" />
             </Pressable>
-
             <Text style={styles.headerLabel}>Profil</Text>
           </View>
 
           <Text style={styles.title}>Modifier mon profil</Text>
 
           <View style={styles.form}>
-            <Input
-              label="Nom complet"
-              value={nom}
-              onChangeText={setNom}
-              placeholder="Votre nom complet"
-            />
-
-            <Input
-              label="Téléphone"
-              value={telephone}
-              onChangeText={setTelephone}
-              placeholder="+237 6XX XX XX XX"
-            />
-
-            <Input
-              label="Identifiant"
-              value={identifiant}
-              onChangeText={setIdentifiant}
-              placeholder="Votre identifiant"
-            />
+            <Input label="Nom complet" value={nom} onChangeText={setNom} placeholder="Votre nom complet" />
+            <Input label="Téléphone" value={telephone} onChangeText={setTelephone} placeholder="+237 6XX XX XX XX" />
+            <Input label="Identifiant" value={identifiant} onChangeText={setIdentifiant} placeholder="Votre identifiant" />
           </View>
 
           <Text style={styles.languageLabel}>Langue</Text>
-
           <View style={styles.languageSwitch}>
-            <Pressable
-              onPress={() => setLangue('FR')}
-              style={[
-                styles.languageOption,
-                langue === 'FR' && styles.languageSelected,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.languageText,
-                  langue === 'FR' && styles.languageTextSelected,
-                ]}
-              >
-                Français
-              </Text>
+            <Pressable onPress={() => setLangue('FR')} style={[styles.languageOption, langue === 'FR' && styles.languageSelected]}>
+              <Text style={[styles.languageText, langue === 'FR' && styles.languageTextSelected]}>Français</Text>
             </Pressable>
-
-            <Pressable
-              onPress={() => setLangue('EN')}
-              style={[
-                styles.languageOption,
-                langue === 'EN' && styles.languageSelected,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.languageText,
-                  langue === 'EN' && styles.languageTextSelected,
-                ]}
-              >
-                English
-              </Text>
+            <Pressable onPress={() => setLangue('EN')} style={[styles.languageOption, langue === 'EN' && styles.languageSelected]}>
+              <Text style={[styles.languageText, langue === 'EN' && styles.languageTextSelected]}>English</Text>
             </Pressable>
           </View>
         </View>
 
-        <ActionButton
-          label="Enregistrer"
-          onPress={() =>
-            console.log('Profil à enregistrer :', {
-              nom,
-              telephone,
-              identifiant,
-              langue,
-            })
-          }
-        />
+        <ActionButton label={sauvegarde ? 'Enregistrement…' : 'Enregistrer'} onPress={handleSauvegarder} />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#FAF8F5',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 24,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backButton: {
-    width: 28,
-    height: 32,
-    justifyContent: 'center',
-  },
-  headerLabel: {
-    color: '#78716C',
-    fontSize: 12,
-  },
-  title: {
-    color: '#272421',
-    fontSize: 20,
-    marginTop: 24,
-  },
-  form: {
-    width: '100%',
-    gap: 16,
-    marginTop: 24,
-  },
-  languageLabel: {
-    color: '#78716C',
-    fontSize: 12,
-    marginTop: 20,
-    marginBottom: 6,
-  },
-  languageSwitch: {
-    flexDirection: 'row',
-    backgroundColor: '#EEEAE3',
-    padding: 4,
-    borderRadius: 10,
-  },
-  languageOption: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 9,
-    borderRadius: 7,
-  },
-  languageSelected: {
-    backgroundColor: '#1E3A5F',
-  },
-  languageText: {
-    color: '#64748B',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  languageTextSelected: {
-    color: '#FFFFFF',
-  },
+  screen: { flex: 1, backgroundColor: '#FAF8F5' },
+  content: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  backButton: { width: 28, height: 32, justifyContent: 'center' },
+  headerLabel: { color: '#78716C', fontSize: 12 },
+  title: { color: '#272421', fontSize: 20, marginTop: 24 },
+  form: { width: '100%', gap: 16, marginTop: 24 },
+  languageLabel: { color: '#78716C', fontSize: 12, marginTop: 20, marginBottom: 6 },
+  languageSwitch: { flexDirection: 'row', backgroundColor: '#EEEAE3', padding: 4, borderRadius: 10 },
+  languageOption: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 7 },
+  languageSelected: { backgroundColor: '#1E3A5F' },
+  languageText: { color: '#64748B', fontSize: 12, fontWeight: '600' },
+  languageTextSelected: { color: '#FFFFFF' },
 });
