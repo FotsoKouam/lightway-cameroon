@@ -9,5 +9,6 @@ export class Bouton {
   texte = input.required<string>();
   variante = input<'plein' | 'contour' | 'danger'>('plein');
   petit = input<boolean>(false);
+  type = input<'button' | 'submit' | 'reset'>('button');
   clic = output<void>();
 }

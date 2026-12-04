@@ -23,13 +23,14 @@ export class ConnexionViewmodel {
       this.erreur.set(probleme);
       return;
     }
-    this.authService.seConnecter(donnees).subscribe((reussi: boolean) => {
-      if (reussi) {
+    this.authService.seConnecter(donnees).subscribe({
+      next: () => {
         this.erreur.set('');
         this.router.navigate(['/dashboard']);
-      } else {
+      },
+      error: () => {
         this.erreur.set('Identifiant ou mot de passe incorrect.');
-      }
+      },
     });
   }
 }

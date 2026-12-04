@@ -1,0 +1,54 @@
+<main>
+  <app-lien-retour texte="Retour au dashboard" (clic)="retour()" />
+
+  <header class="entete">
+    <h1>Créer un administrateur</h1>
+    <p class="sous-titre">Le compte aura accès à la gestion des comptes et aux statistiques.</p>
+  </header>
+
+  <app-message [texte]="succes()" type="succes" />
+  <app-message [texte]="erreur()" type="erreur" />
+
+  <form class="formulaire" (ngSubmit)="soumettre()">
+    <app-champ-texte
+      libelle="Nom complet"
+      [valeur]="nom()"
+      (changement)="nom.set($event)"
+    />
+    <app-champ-texte
+      libelle="Identifiant"
+      [valeur]="identifiant()"
+      (changement)="identifiant.set($event)"
+    />
+    <app-champ-texte
+      libelle="Mot de passe"
+      type="password"
+      [valeur]="motDePasse()"
+      (changement)="motDePasse.set($event)"
+    />
+    <app-champ-texte
+      libelle="Contact (téléphone ou e-mail)"
+      [valeur]="contact()"
+      (changement)="contact.set($event)"
+    />
+
+    <div class="langue-bloc">
+      <span class="langue-label">Langue</span>
+      <div class="langue-options">
+        <label class="langue-option" [class.selectionne]="langue() === 'FR'">
+          <input type="radio" name="langue" value="FR" [checked]="langue() === 'FR'" (change)="langue.set('FR')" />
+          Français
+        </label>
+        <label class="langue-option" [class.selectionne]="langue() === 'EN'">
+          <input type="radio" name="langue" value="EN" [checked]="langue() === 'EN'" (change)="langue.set('EN')" />
+          English
+        </label>
+      </div>
+    </div>
+
+    <app-bouton
+      [texte]="enCours() ? 'Création…' : 'Créer l\'administrateur'"
+      type="submit"
+    />
+  </form>
+</main>

@@ -1,17 +1,10 @@
-import {
-  All,
-  Controller,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { All, Controller, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
-import { JwtAuthGuard } from './jwt-auth.guard';
 
 const USERS_SERVICE_URL = process.env.USERS_SERVICE_URL || 'http://localhost:3001';
 
 // Routes sans jeton d'accès (security: [] dans le contrat du service utilisateurs).
-// refresh et logout sont appelés justement quand le jeton d'accès a expiré.
 const publicPaths = [
   '/api/auth/register',
   '/api/auth/login',
@@ -22,12 +15,11 @@ const publicPaths = [
   '/api/health',
 ];
 
-// Routes réservées aux appels entre services : jamais exposées par la passerelle
+// Routes réservées aux appels entre services : jamais exposées par la passerelle.
 const internalPrefix = '/api/internal';
 
 @Controller()
 export class GatewayController {
-
   @All('*')
   async proxy(@Req() req: Request, @Res() res: Response) {
     if (req.path === internalPrefix || req.path.startsWith(`${internalPrefix}/`)) {
@@ -38,10 +30,8 @@ export class GatewayController {
     const isPublic = publicPaths.includes(req.path);
 
     if (!isPublic) {
-      const guard = new JwtAuthGuard();
-      try {
-        await guard.canActivate({ switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) } as any);
-      } catch {
+      const authHeader = req.headers['authorization'];
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
         res.status(401).json({ code: 'UNAUTHENTICATED', message: 'Authentification requise.' });
         return;
       }

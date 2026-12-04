@@ -4,40 +4,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import ActionButton from '../../components/ui/ActionButton';
+import { signupStore, AccountType } from '../../stores/signup-store';
 
-type AccountType = 'utilisateur' | 'conducteur' | 'institution' | 'entreprise';
+type AccountTypeDisplay = 'utilisateur' | 'conducteur' | 'institution' | 'entreprise';
+
+const API_NATURE: Record<AccountTypeDisplay, AccountType> = {
+  utilisateur: 'UTILISATEUR',
+  conducteur: 'CONDUCTEUR',
+  institution: 'INSTITUTION',
+  entreprise: 'ENTREPRISE',
+};
 
 const accountTypes = [
-  {
-    id: 'utilisateur',
-    title: 'Utilisateur',
-    subtitle: 'Piéton ou passager',
-    icon: 'person-outline',
-  },
-  {
-    id: 'conducteur',
-    title: 'Conducteur',
-    subtitle: 'Navigation et alertes',
-    icon: 'car-outline',
-  },
-  {
-    id: 'institution',
-    title: 'Institution',
-    subtitle: 'Partenaire public',
-    icon: 'business-outline',
-  },
-  {
-    id: 'entreprise',
-    title: 'Entreprise',
-    subtitle: 'Flotte ou sécurité routière',
-    icon: 'briefcase-outline',
-  },
-] as const;
+  { id: 'utilisateur' as const, title: 'Utilisateur', subtitle: 'Piéton ou passager', icon: 'person-outline' as const },
+  { id: 'conducteur' as const, title: 'Conducteur', subtitle: 'Navigation et alertes', icon: 'car-outline' as const },
+  { id: 'institution' as const, title: 'Institution', subtitle: 'Partenaire public', icon: 'business-outline' as const },
+  { id: 'entreprise' as const, title: 'Entreprise', subtitle: 'Flotte ou sécurité routière', icon: 'briefcase-outline' as const },
+];
 
 export default function SignupType() {
   const router = useRouter();
-  const [selectedType, setSelectedType] =
-    useState<AccountType>('conducteur');
+  const [selectedType, setSelectedType] = useState<AccountTypeDisplay>('conducteur');
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -52,7 +39,6 @@ export default function SignupType() {
             >
               <Ionicons name="chevron-back" size={24} color="#1E3A5F" />
             </Pressable>
-
             <Text style={styles.stepText}>Étape 1 sur 3</Text>
           </View>
 
@@ -63,38 +49,23 @@ export default function SignupType() {
           </View>
 
           <Text style={styles.title}>Quel type de compte ?</Text>
-          <Text style={styles.subtitle}>
-            Choisissez celui qui vous correspond.
-          </Text>
+          <Text style={styles.subtitle}>Choisissez celui qui vous correspond.</Text>
 
           <View style={styles.optionsList}>
             {accountTypes.map((account) => {
               const selected = selectedType === account.id;
-
               return (
                 <Pressable
                   key={account.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   onPress={() => setSelectedType(account.id)}
-                  style={[
-                    styles.card,
-                    selected && styles.cardSelected,
-                  ]}
+                  style={[styles.card, selected && styles.cardSelected]}
                 >
-                  <Ionicons
-                    name={account.icon}
-                    size={22}
-                    color="#1E3A5F"
-                  />
-
+                  <Ionicons name={account.icon} size={22} color="#1E3A5F" />
                   <View style={styles.cardText}>
-                    <Text style={styles.cardTitle}>
-                      {account.title}
-                    </Text>
-                    <Text style={styles.cardSubtitle}>
-                      {account.subtitle}
-                    </Text>
+                    <Text style={styles.cardTitle}>{account.title}</Text>
+                    <Text style={styles.cardSubtitle}>{account.subtitle}</Text>
                   </View>
                 </Pressable>
               );
@@ -104,93 +75,35 @@ export default function SignupType() {
 
         <ActionButton
           label="Continuer"
-          onPress={() => router.push('/signup/info')} />
+          onPress={() => {
+            signupStore.set('nature', API_NATURE[selectedType]);
+            router.push('/signup/info');
+          }}
+        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#FAF8F5',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 24,
-  },
-  stepHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backButton: {
-    width: 28,
-    height: 32,
-    justifyContent: 'center',
-    marginRight: 4,
-  },
-  stepText: {
-    color: '#78716C',
-    fontSize: 12,
-  },
-  progress: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 12,
-  },
-  progressSegment: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E5DED4',
-  },
-  progressActive: {
-    backgroundColor: '#E96B24',
-  },
-  title: {
-    color: '#272421',
-    fontSize: 22,
-    fontWeight: '700',
-    marginTop: 24,
-  },
-  subtitle: {
-    color: '#78716C',
-    fontSize: 13,
-    marginTop: 6,
-  },
-  optionsList: {
-    gap: 10,
-    marginTop: 20,
-  },
+  screen: { flex: 1, backgroundColor: '#FAF8F5' },
+  content: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  stepHeader: { flexDirection: 'row', alignItems: 'center' },
+  backButton: { width: 28, height: 32, justifyContent: 'center', marginRight: 4 },
+  stepText: { color: '#78716C', fontSize: 12 },
+  progress: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  progressSegment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#E5DED4' },
+  progressActive: { backgroundColor: '#E96B24' },
+  title: { color: '#272421', fontSize: 22, fontWeight: '700', marginTop: 24 },
+  subtitle: { color: '#78716C', fontSize: 13, marginTop: 6 },
+  optionsList: { gap: 10, marginTop: 20 },
   card: {
-    minHeight: 58,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#E5DED4',
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14,
+    paddingHorizontal: 14, borderWidth: 1, borderColor: '#E5DED4',
+    borderRadius: 12, backgroundColor: '#FFFFFF',
   },
-  cardSelected: {
-    borderWidth: 2,
-    borderColor: '#1E3A5F',
-    backgroundColor: '#EAF0F8',
-  },
-  cardText: {
-    gap: 3,
-  },
-  cardTitle: {
-    color: '#272421',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  cardSubtitle: {
-    color: '#78716C',
-    fontSize: 11,
-  },
+  cardSelected: { borderWidth: 2, borderColor: '#1E3A5F', backgroundColor: '#EAF0F8' },
+  cardText: { gap: 3 },
+  cardTitle: { color: '#272421', fontSize: 13, fontWeight: '700' },
+  cardSubtitle: { color: '#78716C', fontSize: 11 },
 });
