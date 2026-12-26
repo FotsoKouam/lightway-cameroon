@@ -1,54 +1,53 @@
-<main>
-  <app-lien-retour texte="Retour au dashboard" (clic)="retour()" />
+<app-lien-retour texte="Retour aux comptes" (clic)="retour()" />
 
-  <header class="entete">
-    <h1>Créer un administrateur</h1>
-    <p class="sous-titre">Le compte aura accès à la gestion des comptes et aux statistiques.</p>
-  </header>
+<header class="entete-page">
+  <div>
+    <h1>Nouvel administrateur</h1>
+    <p class="sous-titre">Ce compte pourra gérer les utilisateurs, valider les organisations et consulter le journal.</p>
+  </div>
+</header>
 
-  <app-message [texte]="succes()" type="succes" />
-  <app-message [texte]="erreur()" type="erreur" />
+<app-carte>
+  <form class="formulaire" (ngSubmit)="soumettre()" novalidate>
+    <app-message [texte]="erreurGenerale()" type="erreur" />
 
-  <form class="formulaire" (ngSubmit)="soumettre()">
-    <app-champ-texte
-      libelle="Nom complet"
-      [valeur]="nom()"
-      (changement)="nom.set($event)"
-    />
-    <app-champ-texte
-      libelle="Identifiant"
-      [valeur]="identifiant()"
-      (changement)="identifiant.set($event)"
-    />
-    <app-champ-texte
-      libelle="Mot de passe"
-      type="password"
-      [valeur]="motDePasse()"
-      (changement)="motDePasse.set($event)"
-    />
-    <app-champ-texte
-      libelle="Contact (téléphone ou e-mail)"
-      [valeur]="contact()"
-      (changement)="contact.set($event)"
-    />
+    <fieldset>
+      <legend>Identité</legend>
+      <div class="ligne">
+        <app-champ-texte libelle="Nom complet" placeholder="Ex. Aïcha Mbarga" autocomplete="name" [requis]="true" [valeur]="nom()" [erreur]="erreurs().nom" (changement)="modifier('nom', $event)" />
+        <app-champ-texte libelle="Contact" placeholder="Téléphone ou e-mail" [requis]="true" [valeur]="contact()" [erreur]="erreurs().contact" (changement)="modifier('contact', $event)" />
+      </div>
+    </fieldset>
 
-    <div class="langue-bloc">
-      <span class="langue-label">Langue</span>
-      <div class="langue-options">
-        <label class="langue-option" [class.selectionne]="langue() === 'FR'">
+    <fieldset>
+      <legend>Connexion</legend>
+      <app-champ-texte libelle="Identifiant" placeholder="ex. a.mbarga" aide="Utilisé pour se connecter. Lettres minuscules, chiffres et @ . _ + -" autocomplete="off" [requis]="true" [valeur]="identifiant()" [erreur]="erreurs().identifiant" (changement)="modifier('identifiant', $event)" />
+      <div class="ligne">
+        <div class="mot-de-passe">
+          <app-champ-texte libelle="Mot de passe" type="password" autocomplete="new-password" [requis]="true" [valeur]="motDePasse()" [erreur]="erreurs().motDePasse" (changement)="modifier('motDePasse', $event)" />
+          <app-barre-force [force]="force()" />
+        </div>
+        <app-champ-texte libelle="Confirmation" type="password" autocomplete="new-password" [requis]="true" [valeur]="confirmation()" [erreur]="erreurs().confirmation" (changement)="modifier('confirmation', $event)" />
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Langue de l’interface</legend>
+      <div class="langues" role="radiogroup">
+        <label [class.selectionne]="langue() === 'FR'">
           <input type="radio" name="langue" value="FR" [checked]="langue() === 'FR'" (change)="langue.set('FR')" />
           Français
         </label>
-        <label class="langue-option" [class.selectionne]="langue() === 'EN'">
+        <label [class.selectionne]="langue() === 'EN'">
           <input type="radio" name="langue" value="EN" [checked]="langue() === 'EN'" (change)="langue.set('EN')" />
           English
         </label>
       </div>
-    </div>
+    </fieldset>
 
-    <app-bouton
-      [texte]="enCours() ? 'Création…' : 'Créer l\'administrateur'"
-      type="submit"
-    />
+    <div class="pied">
+      <app-bouton texte="Annuler" variante="fantome" (clic)="retour()" />
+      <app-bouton texte="Créer l’administrateur" type="submit" icone="plus" [chargement]="enCours()" />
+    </div>
   </form>
-</main>
+</app-carte>

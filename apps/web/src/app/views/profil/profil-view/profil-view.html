@@ -1,35 +1,43 @@
-<h1>Mon profil</h1>
+<header class="entete-page">
+  <div>
+    <h1>Mon profil</h1>
+    <p class="sous-titre">Vos informations personnelles et la sécurité de votre compte.</p>
+  </div>
+</header>
 
-<app-message [texte]="message()" type="succes" />
+<section class="banniere">
+  <app-avatar [nom]="compte().nom" [taille]="72" />
+  <div class="identite">
+    <p class="nom">{{ compte().nom }}</p>
+    <p class="identifiant">{{ compte().identifiant }}</p>
+    <div class="pastilles">
+      <app-pastille [texte]="compte().type" couleur="bleu" />
+      <app-pastille [texte]="compte().statut" couleur="vert" [point]="true" />
+    </div>
+  </div>
+  <app-bouton texte="Modifier" variante="contour" icone="modifier" [petit]="true" (clic)="modifier.emit()" />
+</section>
 
 <div class="colonnes">
-  <app-carte>
-    <div class="identite">
-      <app-avatar [nom]="compte().nom" [taille]="56" />
-      <div>
-        <p class="nom">{{ compte().nom }}</p>
-        <div class="pastilles">
-          <app-pastille [texte]="compte().type" couleur="bleu" />
-          <app-pastille [texte]="compte().statut" couleur="vert" />
-        </div>
-      </div>
-    </div>
+  <app-carte titre="Informations">
     <app-carte-infos [lignes]="lignes()" />
-    <app-bouton texte="Modifier mon profil" (clic)="modifier.emit()" />
   </app-carte>
 
   <div class="droite">
-    <app-carte titre="Sécurité">
-      <div class="ligne-mot-de-passe">
-        <span>Mot de passe</span>
-        <span>••••••••</span>
+    <app-carte titre="Sécurité" sousTitre="Changez régulièrement votre mot de passe.">
+      <div class="ligne">
+        <span class="icone-bloc"><app-icone nom="cle" [taille]="18" /></span>
+        <div>
+          <p class="libelle">Mot de passe</p>
+          <p class="discret">••••••••••</p>
+        </div>
       </div>
       <app-bouton texte="Changer le mot de passe" variante="contour" (clic)="motDePasse.emit()" />
     </app-carte>
 
     <app-carte titre="Session">
-      <p class="texte-session">Connecté en tant qu’administrateur.</p>
-      <app-bouton texte="Se déconnecter" variante="danger" [petit]="true" (clic)="deconnexion.emit()" />
+      <p class="discret">Vous êtes connecté en tant qu’administrateur.</p>
+      <app-bouton texte="Se déconnecter" variante="danger" icone="deconnexion" [petit]="true" (clic)="deconnexion.emit()" />
     </app-carte>
   </div>
 </div>

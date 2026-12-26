@@ -2,9 +2,11 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Compte, DonneesMotDePasse, DonneesProfil } from '../models/compte';
 import { ErreursMotDePasse } from '../models/erreurs-mot-de-passe';
-import { ProfilService } from '../services/profil-service';
-import { aDesErreurs, verifierMotDePasse, verifierProfil } from '../utils/validation';
 import { AuthService } from '../services/auth-service';
+import { NotificationsService } from '../services/notifications-service';
+import { ProfilService } from '../services/profil-service';
+import { codeErreur, messageErreur } from '../utils/erreurs';
+import { aDesErreurs, verifierMotDePasse, verifierProfil } from '../utils/validation';
 
 const SANS_ERREUR: ErreursMotDePasse = { ancien: '', nouveau: '', confirmation: '' };
 
@@ -13,15 +15,19 @@ export class PageProfilViewmodel {
   private profilService = inject(ProfilService);
   private router = inject(Router);
   private authService = inject(AuthService);
+  private notifications = inject(NotificationsService);
 
   compte = signal<Compte | null>(null);
-  message = signal('');
+  erreurChargement = signal('');
   erreurProfil = signal('');
   erreursMotDePasse = signal<ErreursMotDePasse>(SANS_ERREUR);
+  enregistrement = signal(false);
 
-  constructor() {
-    this.profilService.lireMonProfil().subscribe((resultat: Compte) => {
-      this.compte.set(resultat);
+  charger() {
+    this.erreurChargement.set('');
+    this.profilService.lireMonProfil().subscribe({
+      next: (resultat) => this.compte.set(resultat),
+      error: (erreur: unknown) => this.erreurChargement.set(messageErreur(erreur, 'Impossible de charger votre profil.')),
     });
   }
 
@@ -31,13 +37,11 @@ export class PageProfilViewmodel {
 
   ouvrirModifier() {
     this.erreurProfil.set('');
-    this.message.set('');
     this.router.navigate(['/profil/modifier']);
   }
 
   ouvrirMotDePasse() {
     this.erreursMotDePasse.set(SANS_ERREUR);
-    this.message.set('');
     this.router.navigate(['/profil/mot-de-passe']);
   }
 
@@ -47,11 +51,19 @@ export class PageProfilViewmodel {
       this.erreurProfil.set(probleme);
       return;
     }
-    this.profilService.modifierMonProfil(donnees).subscribe((resultat: Compte) => {
-      this.compte.set(resultat);
-      this.erreurProfil.set('');
-      this.message.set('Profil mis à jour');
-      this.router.navigate(['/profil']);
+    this.enregistrement.set(true);
+    this.profilService.modifierMonProfil(donnees).subscribe({
+      next: (resultat) => {
+        this.compte.set(resultat);
+        this.erreurProfil.set('');
+        this.enregistrement.set(false);
+        this.notifications.succes('Profil mis à jour.');
+        this.router.navigate(['/profil']);
+      },
+      error: (erreur: unknown) => {
+        this.enregistrement.set(false);
+        this.erreurProfil.set(messageErreur(erreur, 'Impossible d’enregistrer le profil.'));
+      },
     });
   }
 
@@ -61,14 +73,29 @@ export class PageProfilViewmodel {
     if (aDesErreurs(erreurs)) {
       return;
     }
-    this.profilService.changerMotDePasse(donnees.ancien, donnees.nouveau).subscribe(() => {
-      this.message.set('Mot de passe modifié');
-      this.router.navigate(['/profil']);
+    this.enregistrement.set(true);
+    this.profilService.changerMotDePasse(donnees.ancien, donnees.nouveau).subscribe({
+      next: () => {
+        this.enregistrement.set(false);
+        this.notifications.succes('Mot de passe modifié.');
+        this.router.navigate(['/profil']);
+      },
+      error: (erreur: unknown) => {
+        this.enregistrement.set(false);
+        const motDePasseFaux = codeErreur(erreur) === 'INVALID_CREDENTIALS';
+        this.erreursMotDePasse.set({
+          ...SANS_ERREUR,
+          ...(motDePasseFaux
+            ? { ancien: 'Mot de passe actuel incorrect.' }
+            : { nouveau: messageErreur(erreur, 'Impossible de changer le mot de passe.') }),
+        });
+      },
     });
   }
 
   seDeconnecter() {
     this.authService.seDeconnecter();
+    this.compte.set(null);
     this.router.navigate(['/connexion']);
   }
 }

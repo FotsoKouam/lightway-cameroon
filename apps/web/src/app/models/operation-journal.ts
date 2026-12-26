@@ -5,4 +5,6 @@ export interface OperationJournal {
   type: TypeOperation;
   titre: string;
   detail: string;
+  auteur: string;
+  date: string;
 }

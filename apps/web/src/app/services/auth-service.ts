@@ -1,28 +1,32 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, map, share, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Identifiants } from '../models/identifiants';
 
-interface ReponseSession {
+interface PaireJetons {
   accessToken: string;
   refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-  compte: {
-    idCompte: number;
-    identifiant: string;
-    nom: string;
-    nature: string;
-  };
 }
+
+interface ReponseSession extends PaireJetons {
+  compte: { idCompte: number; identifiant: string; nom: string; nature: string };
+}
+
+const CLE_ACCES = 'accessToken';
+const CLE_RAFRAICHISSEMENT = 'refreshToken';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  connecte = signal(!!localStorage.getItem('accessToken'));
-
   private readonly http = inject(HttpClient);
   private readonly base = environment.gatewayUrl;
+  private rafraichissementEnCours: Observable<string> | null = null;
+
+  connecte = signal(!!localStorage.getItem(CLE_RAFRAICHISSEMENT));
+
+  jetonAcces(): string | null {
+    return localStorage.getItem(CLE_ACCES);
+  }
 
   seConnecter(donnees: Identifiants): Observable<ReponseSession> {
     return this.http
@@ -31,26 +35,51 @@ export class AuthService {
         motDePasse: donnees.motDePasse,
       })
       .pipe(
-        tap((rep) => {
-          localStorage.setItem('accessToken', rep.accessToken);
-          localStorage.setItem('refreshToken', rep.refreshToken);
-          this.connecte.set(true);
+        tap((reponse) => {
+          if (reponse.compte.nature === 'ADMINISTRATEUR') {
+            this.enregistrer(reponse);
+            return;
+          }
+          // Plateforme réservée aux administrateurs : la session ouverte est aussitôt révoquée
+          this.http
+            .post<void>(`${this.base}/api/auth/logout`, { refreshToken: reponse.refreshToken })
+            .subscribe({ error: () => undefined });
         }),
       );
   }
 
-  seDeconnecter(): Observable<void> {
-    const refreshToken = localStorage.getItem('refreshToken') ?? '';
-    return this.http
-      .post<void>(`${this.base}/api/auth/logout`, { refreshToken })
+  // Un seul renouvellement à la fois : les requêtes qui échouent en même temps attendent le même
+  rafraichir(): Observable<string> {
+    const refreshToken = localStorage.getItem(CLE_RAFRAICHISSEMENT) ?? '';
+    this.rafraichissementEnCours ??= this.http
+      .post<PaireJetons>(`${this.base}/api/auth/refresh`, { refreshToken })
       .pipe(
-        tap({
-          finalize: () => {
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            this.connecte.set(false);
-          },
-        }),
+        tap((jetons) => this.enregistrer(jetons)),
+        map((jetons) => jetons.accessToken),
+        finalize(() => (this.rafraichissementEnCours = null)),
+        share(),
       );
+    return this.rafraichissementEnCours;
+  }
+
+  seDeconnecter(): void {
+    const refreshToken = localStorage.getItem(CLE_RAFRAICHISSEMENT);
+    this.terminerSession();
+    if (refreshToken) {
+      // La session locale est fermée tout de suite ; le serveur révoque le jeton en arrière-plan
+      this.http.post<void>(`${this.base}/api/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
+    }
+  }
+
+  terminerSession(): void {
+    localStorage.removeItem(CLE_ACCES);
+    localStorage.removeItem(CLE_RAFRAICHISSEMENT);
+    this.connecte.set(false);
+  }
+
+  private enregistrer(jetons: PaireJetons): void {
+    localStorage.setItem(CLE_ACCES, jetons.accessToken);
+    localStorage.setItem(CLE_RAFRAICHISSEMENT, jetons.refreshToken);
+    this.connecte.set(true);
   }
 }

@@ -14,6 +14,10 @@
       <circle cx="12" cy="8" r="4"></circle>
       <path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>
     }
+    @case ('utilisateurs') {
+      <circle cx="9" cy="8" r="3.5"></circle>
+      <path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.2.6 3.5 2.4 3.5 5.2"></path>
+    }
     @case ('document') {
       <path d="M6 3h9l4 4v14H6z"></path>
       <path d="M9 12h7M9 16h7M9 8h3"></path>
@@ -55,6 +59,46 @@
     }
     @case ('coche') {
       <path d="m5 12 4 4 10-10"></path>
+    }
+    @case ('tableau') {
+      <rect x="3" y="3" width="7" height="9" rx="1.5"></rect>
+      <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+      <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+      <rect x="3" y="16" width="7" height="5" rx="1.5"></rect>
+    }
+    @case ('deconnexion') {
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"></path>
+    }
+    @case ('menu') {
+      <path d="M4 6h16M4 12h16M4 18h16"></path>
+    }
+    @case ('fermer') {
+      <path d="M6 6l12 12M18 6 6 18"></path>
+    }
+    @case ('rafraichir') {
+      <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"></path>
+    }
+    @case ('bouclier') {
+      <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path>
+      <path d="m9 12 2 2 4-4"></path>
+    }
+    @case ('cle') {
+      <circle cx="8" cy="15" r="4"></circle>
+      <path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"></path>
+    }
+    @case ('chevron-gauche') {
+      <path d="m15 6-6 6 6 6"></path>
+    }
+    @case ('chevron-droite') {
+      <path d="m9 6 6 6-6 6"></path>
+    }
+    @case ('info') {
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 11v5M12 8v.5"></path>
+    }
+    @case ('modifier') {
+      <path d="M4 20h4L19 9l-4-4L4 16z"></path>
+      <path d="m13.5 6.5 4 4"></path>
     }
   }
 </svg>

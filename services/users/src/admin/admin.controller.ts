@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  DefaultValuePipe,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { NatureCompte } from '@prisma/client';
 import { CompteApi } from '../common/compte.formateur';
 import { CompteConnecte } from '../common/decorators/compte-connecte.decorator';
@@ -56,9 +69,9 @@ export class AdminController {
     return this.admin.lireStatistiques();
   }
 
-  // GET /api/admin/journal — journal des opérations récentes
+  // GET /api/admin/journal?limite=20 — journal des opérations récentes (200 au plus)
   @Get('journal')
-  lireJournal(): Promise<EntreeJournalAdmin[]> {
-    return this.admin.lireJournal();
+  lireJournal(@Query('limite', new DefaultValuePipe(20), ParseIntPipe) limite: number): Promise<EntreeJournalAdmin[]> {
+    return this.admin.lireJournal(Math.min(Math.max(limite, 1), 200));
   }
 }

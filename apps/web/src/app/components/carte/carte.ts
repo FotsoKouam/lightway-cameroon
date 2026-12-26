@@ -7,4 +7,5 @@ import { Component, input } from '@angular/core';
 })
 export class Carte {
   titre = input<string>('');
+  sousTitre = input<string>('');
 }

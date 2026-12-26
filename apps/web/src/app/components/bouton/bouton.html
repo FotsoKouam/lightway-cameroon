@@ -1,3 +1,16 @@
-<button [type]="type()" [class]="variante()" [class.petit]="petit()" (click)="clic.emit()">
-  {{ texte() }}
+<button
+  [type]="type()"
+  [class]="variante()"
+  [class.petit]="petit()"
+  [class.chargement]="chargement()"
+  [disabled]="desactive() || chargement()"
+  [attr.aria-busy]="chargement() || null"
+  (click)="clic.emit()"
+>
+  @if (chargement()) {
+    <span class="spinner" aria-hidden="true"></span>
+  } @else if (icone(); as nom) {
+    <app-icone [nom]="nom" [taille]="petit() ? 16 : 18" />
+  }
+  <span>{{ texte() }}</span>
 </button>

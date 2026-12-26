@@ -2,11 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CompteResume, StatutCompte } from '../models/compte-resume';
+import { CompteDetail } from '../models/compte-detail';
+import { CompteResume, NatureCompte, StatutCompte } from '../models/compte-resume';
 import { OperationJournal, TypeOperation } from '../models/operation-journal';
 import { StatistiquesComptes } from '../models/statistiques';
 
-// Forme renvoyée par GET /api/admin/comptes
+// Formes renvoyées par le service users (GET /api/admin/...)
 interface PageComptesApi {
   comptes: CompteApi[];
   total: number;
@@ -21,14 +22,14 @@ interface CompteApi {
   contact: string | null;
   nature: string;
   statut: string;
-}
-
-interface StatistiquesApi {
-  comptesActifs: number;
-  nouveauxCetteSemaine: number;
-  enAttenteDroits: number;
-  comptesBloques: number;
-  consentementPosition: number;
+  langue: string;
+  dateCreation: string;
+  reputation: number | null;
+  nomInstitution: string | null;
+  typeInstitution: string | null;
+  raisonSociale: string | null;
+  secteurActivite: string | null;
+  droits: { code: string; libelle: string }[];
 }
 
 interface EntreeJournalApi {
@@ -40,9 +41,15 @@ interface EntreeJournalApi {
   auteurIdentifiant: string | null;
 }
 
-// Mapping backend → modèles Angular
+export interface DonneesAdministrateur {
+  nom: string;
+  identifiant: string;
+  motDePasse: string;
+  contact: string;
+  langue: 'FR' | 'EN';
+}
 
-const NATURE_LABEL: Record<string, CompteResume['nature']> = {
+const NATURE_LABEL: Record<string, NatureCompte> = {
   UTILISATEUR: 'Utilisateur',
   CONDUCTEUR: 'Conducteur',
   ADMINISTRATEUR: 'Administrateur',
@@ -53,8 +60,8 @@ const NATURE_LABEL: Record<string, CompteResume['nature']> = {
 const STATUT_LABEL: Record<string, StatutCompte> = {
   ACTIF: 'Actif',
   BLOQUE: 'Bloqué',
-  BLOQUE_TEMPORAIREMENT: 'Bloqué',
-  EN_ATTENTE_DROITS: 'En attente de droits',
+  BLOQUE_TEMPORAIREMENT: 'Verrouillé',
+  EN_ATTENTE_DROITS: 'En attente',
 };
 
 const TYPE_OPERATION: Record<string, TypeOperation> = {
@@ -69,11 +76,11 @@ const TYPE_OPERATION: Record<string, TypeOperation> = {
 };
 
 const TITRE_ACTION: Record<string, string> = {
-  CONNEXION_ADMIN: 'Connexion admin',
+  CONNEXION_ADMIN: 'Connexion administrateur',
   CREATION: 'Compte créé',
   ATTRIBUTION_DROITS: 'Droits attribués',
   VALIDATION: 'Compte validé',
-  MODIFICATION: 'Profil modifié',
+  MODIFICATION: 'Compte modifié',
   BLOCAGE: 'Compte bloqué',
   DESACTIVATION: 'Compte désactivé',
   REJET: 'Demande rejetée',
@@ -83,87 +90,90 @@ function versCompteResume(api: CompteApi): CompteResume {
   return {
     identifiant: api.identifiant,
     nom: api.nom,
-    detail: api.contact ?? api.identifiant,
-    nature: NATURE_LABEL[api.nature] ?? (api.nature as CompteResume['nature']),
+    detail: api.contact && api.contact !== api.identifiant ? `${api.identifiant} · ${api.contact}` : api.identifiant,
+    nature: NATURE_LABEL[api.nature] ?? (api.nature as NatureCompte),
     statut: STATUT_LABEL[api.statut] ?? 'Actif',
+    dateCreation: api.dateCreation,
+  };
+}
+
+function versCompteDetail(api: CompteApi): CompteDetail {
+  let organisation: CompteDetail['organisation'] = null;
+  if (api.nomInstitution) {
+    organisation = { libelle: 'Institution', nom: api.nomInstitution, type: api.typeInstitution ?? '—' };
+  } else if (api.raisonSociale) {
+    organisation = { libelle: 'Entreprise', nom: api.raisonSociale, type: api.secteurActivite ?? '—' };
+  }
+  return {
+    identifiant: api.identifiant,
+    nom: api.nom,
+    contact: api.contact,
+    nature: NATURE_LABEL[api.nature] ?? (api.nature as NatureCompte),
+    statut: STATUT_LABEL[api.statut] ?? 'Actif',
+    statutCode: api.statut,
+    langue: api.langue === 'EN' ? 'English' : 'Français',
+    dateCreation: api.dateCreation,
+    reputation: api.reputation,
+    organisation,
+    droits: (api.droits ?? []).map((droit) => droit.libelle),
   };
 }
 
 function versOperationJournal(api: EntreeJournalApi): OperationJournal {
-  const type = (TYPE_OPERATION[api.typeAction] ?? 'connexion') as TypeOperation;
-
-  // BLOCAGE avec 'temporaire' dans le detail = verrouillage automatique
-  const typeAffiche: TypeOperation =
-    api.typeAction === 'BLOCAGE' && api.detail?.toLowerCase().includes('temporaire') ? 'verrouillage' : type;
-
-  const auteur = api.auteurIdentifiant ?? 'système';
-  const quand = new Date(api.dateHeure).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const detail = api.detail ? `${auteur} · ${api.detail} · ${quand}` : `${auteur} · ${quand}`;
-
+  const type = TYPE_OPERATION[api.typeAction] ?? 'connexion';
+  // Un blocage dont le détail parle de « temporaire » est un verrouillage automatique
+  const verrouillage = api.typeAction === 'BLOCAGE' && api.detail?.toLowerCase().includes('temporaire');
   return {
     id: api.id,
-    type: typeAffiche,
-    titre: TITRE_ACTION[api.typeAction] ?? api.typeAction,
-    detail,
+    type: verrouillage ? 'verrouillage' : type,
+    titre: verrouillage ? 'Compte verrouillé automatiquement' : (TITRE_ACTION[api.typeAction] ?? api.typeAction),
+    detail: api.detail ?? '',
+    auteur: api.auteurNom ?? api.auteurIdentifiant ?? 'Système',
+    date: api.dateHeure,
   };
 }
 
 @Injectable({ providedIn: 'root' })
 export class ComptesService {
   private readonly http = inject(HttpClient);
-  private readonly base = environment.gatewayUrl;
+  private readonly base = `${environment.gatewayUrl}/api/admin`;
 
   lireComptes(): Observable<CompteResume[]> {
     return this.http
-      .get<PageComptesApi>(`${this.base}/api/admin/comptes?limite=100`)
+      .get<PageComptesApi>(`${this.base}/comptes`, { params: { limite: 100 } })
       .pipe(map((page) => page.comptes.map(versCompteResume)));
   }
 
   lireStatistiques(): Observable<StatistiquesComptes> {
-    return this.http.get<StatistiquesApi>(`${this.base}/api/admin/statistiques`);
+    return this.http.get<StatistiquesComptes>(`${this.base}/statistiques`);
   }
 
-  lireJournal(): Observable<OperationJournal[]> {
+  lireJournal(limite = 20): Observable<OperationJournal[]> {
     return this.http
-      .get<EntreeJournalApi[]>(`${this.base}/api/admin/journal`)
-      .pipe(map((entrees) => entrees.slice(0, 5).map(versOperationJournal)));
+      .get<EntreeJournalApi[]>(`${this.base}/journal`, { params: { limite } })
+      .pipe(map((entrees) => entrees.map(versOperationJournal)));
   }
 
-  lireDetail(identifiant: string): Observable<CompteApi> {
-    return this.http.get<CompteApi>(`${this.base}/api/admin/comptes/${encodeURIComponent(identifiant)}`);
+  lireDetail(identifiant: string): Observable<CompteDetail> {
+    return this.http.get<CompteApi>(`${this.base}/comptes/${encodeURIComponent(identifiant)}`).pipe(map(versCompteDetail));
   }
 
-  creerAdministrateur(payload: {
-    nom: string;
-    identifiant: string;
-    motDePasse: string;
-    contact: string;
-    langue: 'FR' | 'EN';
-  }): Observable<CompteApi> {
-    return this.http.post<CompteApi>(`${this.base}/api/admin/comptes`, payload);
+  creerAdministrateur(donnees: DonneesAdministrateur): Observable<CompteDetail> {
+    return this.http.post<CompteApi>(`${this.base}/comptes`, donnees).pipe(map(versCompteDetail));
   }
 
-  bloquer(identifiant: string): Observable<CompteResume[]> {
+  bloquer(identifiant: string, motif?: string): Observable<CompteDetail> {
+    return this.changerStatut(identifiant, { statut: 'BLOQUE', ...(motif ? { motif } : {}) });
+  }
+
+  // Active un compte bloqué, verrouillé ou en attente de validation
+  activer(identifiant: string): Observable<CompteDetail> {
+    return this.changerStatut(identifiant, { statut: 'ACTIF' });
+  }
+
+  private changerStatut(identifiant: string, corps: { statut: string; motif?: string }): Observable<CompteDetail> {
     return this.http
-      .patch<CompteApi>(`${this.base}/api/admin/comptes/${encodeURIComponent(identifiant)}/statut`, {
-        statut: 'BLOQUE',
-      })
-      .pipe(map(() => []));
-  }
-
-  debloquer(identifiant: string): Observable<CompteResume[]> {
-    return this.http
-      .patch<CompteApi>(`${this.base}/api/admin/comptes/${encodeURIComponent(identifiant)}/statut`, {
-        statut: 'ACTIF',
-      })
-      .pipe(map(() => []));
-  }
-
-  attribuerDroits(identifiant: string): Observable<CompteResume[]> {
-    return this.http
-      .patch<CompteApi>(`${this.base}/api/admin/comptes/${encodeURIComponent(identifiant)}/statut`, {
-        statut: 'ACTIF',
-      })
-      .pipe(map(() => []));
+      .patch<CompteApi>(`${this.base}/comptes/${encodeURIComponent(identifiant)}/statut`, corps)
+      .pipe(map(versCompteDetail));
   }
 }

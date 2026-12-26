@@ -1,0 +1,11 @@
+<div class="pile" aria-live="polite">
+  @for (notification of service.liste(); track notification.id) {
+    <div class="notification" [class]="notification.type" [attr.role]="notification.type === 'erreur' ? 'alert' : 'status'">
+      <app-icone [nom]="icone(notification.type)" [taille]="18" />
+      <p>{{ notification.texte }}</p>
+      <button type="button" aria-label="Fermer la notification" (click)="service.fermer(notification.id)">
+        <app-icone nom="fermer" [taille]="16" />
+      </button>
+    </div>
+  }
+</div>

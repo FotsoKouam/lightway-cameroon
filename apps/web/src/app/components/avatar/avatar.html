@@ -1,9 +1,11 @@
 <div
   class="avatar"
+  aria-hidden="true"
   [class.clair]="clair()"
+  [style.--teinte]="teinte()"
   [style.width.px]="taille()"
   [style.height.px]="taille()"
-  [style.font-size.px]="taille() / 3"
+  [style.font-size.px]="taille() / 2.6"
 >
   {{ lettres() }}
 </div>

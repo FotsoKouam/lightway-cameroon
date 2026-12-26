@@ -16,6 +16,7 @@ import { LienRetour } from '../../../components/lien-retour/lien-retour';
 })
 export class MotDePasseView {
   erreurs = input.required<ErreursMotDePasse>();
+  enregistrement = input<boolean>(false);
   enregistrer = output<DonneesMotDePasse>();
   annuler = output<void>();
   retour = output<void>();
@@ -25,7 +26,9 @@ export class MotDePasseView {
   confirmation = signal('');
   force = computed(() => forceMotDePasse(this.nouveau()));
 
-  valider() {
+  valider(evenement?: Event) {
+    evenement?.preventDefault();
+    if (this.enregistrement()) return;
     this.enregistrer.emit({
       ancien: this.ancien(),
       nouveau: this.nouveau(),

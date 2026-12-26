@@ -1,5 +1,6 @@
 export type NomIcone =
   | 'utilisateur'
+  | 'utilisateurs'
   | 'document'
   | 'position'
   | 'alerte'
@@ -11,4 +12,15 @@ export type NomIcone =
   | 'exclamation'
   | 'fleche'
   | 'recherche'
-  | 'coche';
+  | 'coche'
+  | 'tableau'
+  | 'deconnexion'
+  | 'menu'
+  | 'fermer'
+  | 'rafraichir'
+  | 'bouclier'
+  | 'cle'
+  | 'chevron-gauche'
+  | 'chevron-droite'
+  | 'info'
+  | 'modifier';

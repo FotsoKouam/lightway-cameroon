@@ -1,10 +1,16 @@
 <label>
   <app-icone nom="recherche" [taille]="18" />
+  <span class="sr-only">{{ placeholder() }}</span>
   <input
     #champ
-    type="text"
+    type="search"
     [placeholder]="placeholder()"
     [value]="valeur()"
     (input)="changement.emit(champ.value)"
   />
+  @if (valeur() !== '') {
+    <button type="button" aria-label="Effacer la recherche" (click)="changement.emit('')">
+      <app-icone nom="fermer" [taille]="16" />
+    </button>
+  }
 </label>

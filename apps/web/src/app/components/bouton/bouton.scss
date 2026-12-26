@@ -3,35 +3,100 @@
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   height: var(--hauteur-bouton);
-  border-radius: var(--rayon);
-  font-size: 15px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--rayon-petit);
+  font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background var(--transition), border-color var(--transition), color var(--transition),
+    box-shadow var(--transition);
 }
 
 button.petit {
   width: auto;
   height: 36px;
-  padding: 0 24px;
-  font-size: 14px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+button.chargement {
+  cursor: progress;
 }
 
 .plein {
-  border: none;
   background: var(--couleur-bleu);
   color: var(--couleur-blanc);
+  box-shadow: var(--ombre-1);
+
+  &:hover:not(:disabled) {
+    background: var(--couleur-bleu-fonce);
+  }
 }
 
 .contour {
-  border: 1px solid var(--couleur-bleu);
+  border-color: var(--couleur-bordure-forte);
   background: var(--couleur-blanc);
-  color: var(--couleur-bleu);
+  color: var(--couleur-texte);
+
+  &:hover:not(:disabled) {
+    border-color: var(--couleur-bleu);
+    color: var(--couleur-bleu);
+  }
 }
 
 .danger {
-  border: 1px solid var(--couleur-erreur);
+  border-color: #F4C7C3;
   background: var(--couleur-blanc);
   color: var(--couleur-erreur);
+
+  &:hover:not(:disabled) {
+    background: var(--couleur-erreur-clair);
+  }
+}
+
+.danger-plein {
+  background: var(--couleur-erreur);
+  color: var(--couleur-blanc);
+
+  &:hover:not(:disabled) {
+    background: #912018;
+  }
+}
+
+.fantome {
+  background: transparent;
+  color: var(--couleur-texte-secondaire);
+
+  &:hover:not(:disabled) {
+    background: var(--couleur-fond-champ);
+    color: var(--couleur-texte);
+  }
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rotation 0.7s linear infinite;
+}
+
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
 }

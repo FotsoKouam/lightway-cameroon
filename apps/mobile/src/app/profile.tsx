@@ -1,85 +1,109 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, Alert, ActivityIndicator } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, useEffect } from 'react';
-import { authApi, clearTokens, getAccessToken, profilApi } from '../services/api';
+import ActionButton from '../components/ui/ActionButton';
+import { authApi, clearTokens, CompteApi, estConnecte, NatureCompte, profilApi } from '../services/api';
+import { couleurs, rayon } from '../theme';
+import { messageErreur } from '../utils/erreurs';
+import { formaterTelephone } from '../utils/identifiant';
 
-interface ProfilData {
-  nom: string;
-  contact: string;
-  identifiant: string;
-  langue: string;
-  nature: string;
-  statut: string;
+const NATURES: Record<NatureCompte, string> = {
+  UTILISATEUR: 'Utilisateur',
+  CONDUCTEUR: 'Conducteur',
+  INSTITUTION: 'Institution',
+  ENTREPRISE: 'Entreprise',
+  ADMINISTRATEUR: 'Administrateur',
+};
+
+const STATUTS: Record<string, string> = {
+  ACTIF: 'Actif',
+  EN_ATTENTE_DROITS: 'En attente de validation',
+  BLOQUE: 'Bloqué',
+  BLOQUE_TEMPORAIREMENT: 'Verrouillé',
+};
+
+function initialesDe(nom: string): string {
+  const lettres = nom
+    .trim()
+    .split(/\s+/)
+    .map((mot) => mot[0] ?? '')
+    .slice(0, 2)
+    .join('');
+  return lettres.toUpperCase() || '?';
+}
+
+function afficherContact(contact: string | null): string {
+  if (!contact) return '—';
+  return contact.startsWith('+237') ? `+237 ${formaterTelephone(contact.slice(4))}` : contact;
 }
 
 export default function Profile() {
   const router = useRouter();
-  const [logoutVisible, setLogoutVisible] = useState(false);
-  const [profil, setProfil] = useState<ProfilData | null>(null);
+  const [profil, setProfil] = useState<CompteApi | null>(null);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState('');
+  const [deconnexionVisible, setDeconnexionVisible] = useState(false);
+  const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
 
-  useEffect(() => {
-    const token = getAccessToken();
-    if (!token) {
-      Alert.alert('Session expirée', 'Veuillez vous reconnecter.', [
-        { text: 'OK', onPress: () => router.replace('/login') },
-      ]);
-      setChargement(false);
-      return;
-    }
-
+  const charger = useCallback(() => {
     profilApi
       .lire()
-      .then((data) =>
-        setProfil({
-          nom: data.nom,
-          contact: data.contact ?? '',
-          identifiant: data.identifiant,
-          langue: data.langue === 'EN' ? 'English' : 'Français',
-          nature: data.nature,
-          statut: data.statut,
-        }),
-      )
-      .catch((err: unknown) => {
-        const e = err as { status?: number; message?: string; code?: string };
-        const detail = e?.message ?? e?.code ?? JSON.stringify(err);
-        Alert.alert('Erreur ' + (e?.status ?? ''), detail);
+      .then((donnees) => {
+        setProfil(donnees);
+        setErreur('');
       })
+      .catch((e: unknown) => setErreur(messageErreur(e, 'Impossible de charger votre profil.')))
       .finally(() => setChargement(false));
   }, []);
 
-  async function handleLogout() {
-    setLogoutVisible(false);
+  // Recharge à chaque retour sur l'écran (par exemple après « Modifier mon profil »).
+  useFocusEffect(
+    useCallback(() => {
+      if (!estConnecte()) {
+        router.replace('/login');
+        return;
+      }
+      charger();
+    }, [charger, router]),
+  );
+
+  function reessayer() {
+    setChargement(true);
+    setErreur('');
+    charger();
+  }
+
+  async function seDeconnecter() {
+    setDeconnexionEnCours(true);
     try {
       await authApi.logout();
     } catch {
-      // On déconnecte quoi qu'il arrive
+      // On déconnecte localement quoi qu'il arrive.
     }
-    clearTokens();
+    await clearTokens();
+    setDeconnexionVisible(false);
     router.replace('/login');
   }
 
-  if (chargement) {
+  if (chargement && !profil) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <ActivityIndicator size="large" color="#1E3A5F" style={{ flex: 1 }} />
+      <SafeAreaView style={[styles.screen, styles.centre]}>
+        <ActivityIndicator size="large" color={couleurs.bleu} />
       </SafeAreaView>
     );
   }
 
-  const initiales = profil
-    ? profil.nom.split(' ').map((m) => m[0]).slice(0, 2).join('').toUpperCase()
-    : '??';
-
-  const profileRows = profil
+  const lignes = profil
     ? [
-        { label: 'Téléphone', value: profil.contact || '—' },
-        { label: 'Identifiant', value: profil.identifiant },
-        { label: 'Langue', value: profil.langue },
+        { label: 'Identifiant', value: profil.identifiant.startsWith('+237') ? afficherContact(profil.identifiant) : profil.identifiant },
+        { label: 'Contact', value: afficherContact(profil.contact) },
+        { label: 'Langue', value: profil.langue === 'EN' ? 'English' : 'Français' },
       ]
     : [];
+  const statut = profil ? (STATUTS[profil.statut] ?? profil.statut) : '';
+  const actif = profil?.statut === 'ACTIF';
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -87,59 +111,93 @@ export default function Profile() {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Revenir à l'accueil"
+            accessibilityLabel="Revenir à l’accueil"
+            hitSlop={8}
             onPress={() => router.back()}
             style={styles.backButton}
           >
-            <Ionicons name="chevron-back" size={24} color="#1E3A5F" />
+            <Ionicons name="chevron-back" size={24} color={couleurs.bleu} />
           </Pressable>
           <Text style={styles.title}>Mon profil</Text>
         </View>
 
-        <View style={styles.identity}>
-          <View style={styles.avatar}>
-            <Text style={styles.initials}>{initiales}</Text>
+        {erreur !== '' && (
+          <View style={styles.erreurBox}>
+            <Text style={styles.erreurTexte}>{erreur}</Text>
+            <Pressable accessibilityRole="button" onPress={reessayer}>
+              <Text style={styles.erreurLien}>Réessayer</Text>
+            </Pressable>
           </View>
-          <Text style={styles.name}>{profil?.nom ?? ''}</Text>
-          <View style={styles.badges}>
-            <Text style={styles.roleBadge}>{profil?.nature ?? ''}</Text>
-            <Text style={styles.statusBadge}>{profil?.statut ?? ''}</Text>
-          </View>
-        </View>
+        )}
 
-        <View style={styles.detailsCard}>
-          {profileRows.map((row, index) => (
-            <View key={row.label} style={[styles.detailRow, index < profileRows.length - 1 && styles.rowDivider]}>
-              <Text style={styles.detailLabel}>{row.label}</Text>
-              <Text style={styles.detailValue}>{row.value}</Text>
+        {profil && (
+          <>
+            <View style={styles.identity}>
+              <View style={styles.avatar}>
+                <Text style={styles.initials}>{initialesDe(profil.nom)}</Text>
+              </View>
+              <Text style={styles.name}>{profil.nom}</Text>
+              <View style={styles.badges}>
+                <Text style={styles.roleBadge}>{NATURES[profil.nature] ?? profil.nature}</Text>
+                <Text style={[styles.statusBadge, !actif && styles.statusBadgeAttente]}>{statut}</Text>
+              </View>
             </View>
-          ))}
-        </View>
 
-        <Pressable style={styles.primaryButton} onPress={() => router.push('/edit-profile')}>
-          <Text style={styles.primaryButtonText}>Modifier mon profil</Text>
-        </Pressable>
+            <View style={styles.detailsCard}>
+              {lignes.map((ligne, index) => (
+                <View key={ligne.label} style={[styles.detailRow, index < lignes.length - 1 && styles.rowDivider]}>
+                  <Text style={styles.detailLabel}>{ligne.label}</Text>
+                  <Text style={styles.detailValue} numberOfLines={1}>
+                    {ligne.value}
+                  </Text>
+                </View>
+              ))}
+            </View>
 
-        <Pressable style={styles.secondaryButton} onPress={() => router.push('/change-password')}>
-          <Text style={styles.secondaryButtonText}>Changer le mot de passe</Text>
-        </Pressable>
+            <View style={styles.actions}>
+              <ActionButton label="Modifier mon profil" onPress={() => router.push('/edit-profile')} />
+              <ActionButton label="Changer le mot de passe" variant="secondary" onPress={() => router.push('/change-password')} />
+            </View>
+          </>
+        )}
 
-        <Pressable style={styles.logoutButton} onPress={() => setLogoutVisible(true)}>
+        <Pressable accessibilityRole="button" style={styles.logoutButton} onPress={() => setDeconnexionVisible(true)}>
+          <Ionicons name="log-out-outline" size={18} color={couleurs.erreur} />
           <Text style={styles.logoutText}>Se déconnecter</Text>
         </Pressable>
       </ScrollView>
 
-      <Modal visible={logoutVisible} transparent animationType="fade" onRequestClose={() => setLogoutVisible(false)}>
+      <Modal
+        visible={deconnexionVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!deconnexionEnCours) setDeconnexionVisible(false);
+        }}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Se déconnecter ?</Text>
-            <Text style={styles.modalMessage}>Vous devrez vous reconnecter pour utiliser l'application.</Text>
-            <Pressable style={styles.confirmLogout} onPress={handleLogout}>
-              <Text style={styles.confirmLogoutText}>Se déconnecter</Text>
+            <Text style={styles.modalMessage}>Vous devrez vous reconnecter pour utiliser l’application.</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={deconnexionEnCours}
+              style={[styles.confirmLogout, deconnexionEnCours && styles.inactif]}
+              onPress={seDeconnecter}
+            >
+              {deconnexionEnCours ? (
+                <ActivityIndicator color={couleurs.surface} />
+              ) : (
+                <Text style={styles.confirmLogoutText}>Se déconnecter</Text>
+              )}
             </Pressable>
-            <Pressable style={styles.cancelLogout} onPress={() => setLogoutVisible(false)}>
-              <Text style={styles.cancelLogoutText}>Annuler</Text>
-            </Pressable>
+            <ActionButton
+              label="Annuler"
+              variant="secondary"
+              disabled={deconnexionEnCours}
+              onPress={() => setDeconnexionVisible(false)}
+              style={styles.cancelLogout}
+            />
           </View>
         </View>
       </Modal>
@@ -148,62 +206,96 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF8F5' },
+  screen: { flex: 1, backgroundColor: couleurs.fond },
+  centre: { alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, padding: 20 },
   header: { flexDirection: 'row', alignItems: 'center' },
   backButton: { width: 32, height: 36, justifyContent: 'center', marginRight: 6 },
-  title: { color: '#272421', fontSize: 18, marginTop: 8 },
-  identity: { alignItems: 'center', marginTop: 20, marginBottom: 18 },
-  avatar: {
-    width: 56, height: 56, borderRadius: 28, backgroundColor: '#1E3A5F',
-    alignItems: 'center', justifyContent: 'center',
+  title: { color: couleurs.texte, fontSize: 20, fontWeight: '700' },
+  erreurBox: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: rayon,
+    backgroundColor: couleurs.erreurClair,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  initials: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  name: { color: '#272421', fontSize: 14, fontWeight: '700', marginTop: 8 },
+  erreurTexte: { flex: 1, color: couleurs.erreur, fontSize: 13 },
+  erreurLien: { color: couleurs.erreur, fontSize: 13, fontWeight: '700' },
+  identity: { alignItems: 'center', marginTop: 24, marginBottom: 20 },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: couleurs.bleu,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initials: { color: couleurs.surface, fontSize: 22, fontWeight: '700' },
+  name: { color: couleurs.texte, fontSize: 18, fontWeight: '700', marginTop: 12 },
   badges: { flexDirection: 'row', gap: 8, marginTop: 8 },
   roleBadge: {
-    color: '#1E3A5F', backgroundColor: '#EAF0F8', fontSize: 10,
-    paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10,
+    color: couleurs.bleu,
+    backgroundColor: couleurs.bleuClair,
+    fontSize: 12,
+    fontWeight: '600',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   statusBadge: {
-    color: '#16805D', backgroundColor: '#DDF4EA', fontSize: 10,
-    paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10,
+    color: couleurs.succes,
+    backgroundColor: couleurs.succesClair,
+    fontSize: 12,
+    fontWeight: '600',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
+  statusBadgeAttente: { color: couleurs.ocre, backgroundColor: couleurs.ocreClair },
   detailsCard: {
-    paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5DED4',
-    borderRadius: 12, backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: couleurs.bordureDouce,
+    borderRadius: rayon,
+    backgroundColor: couleurs.surface,
   },
-  detailRow: { minHeight: 38, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: '#F0ECE6' },
-  detailLabel: { color: '#78716C', fontSize: 11 },
-  detailValue: { color: '#272421', fontSize: 11, fontWeight: '600' },
-  primaryButton: {
-    minHeight: 48, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#1E3A5F', borderRadius: 10, marginTop: 18,
-  },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  secondaryButton: {
-    minHeight: 48, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#1E3A5F', borderRadius: 10, marginTop: 8,
-  },
-  secondaryButtonText: { color: '#1E3A5F', fontSize: 12, fontWeight: '700' },
-  logoutButton: { alignItems: 'center', paddingVertical: 18 },
-  logoutText: { color: '#D62828', fontSize: 12, fontWeight: '700' },
+  detailRow: { minHeight: 52, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: couleurs.bordureDouce },
+  detailLabel: { color: couleurs.texteSecondaire, fontSize: 14 },
+  detailValue: { flexShrink: 1, color: couleurs.texte, fontSize: 14, fontWeight: '600' },
+  actions: { gap: 10, marginTop: 20 },
+  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 20 },
+  logoutText: { color: couleurs.erreur, fontSize: 15, fontWeight: '700' },
   modalOverlay: {
-    flex: 1, justifyContent: 'center', alignItems: 'center',
-    padding: 20, backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
-  modalCard: { width: '100%', maxWidth: 320, padding: 14, borderRadius: 12, backgroundColor: '#FFFFFF' },
-  modalTitle: { color: '#272421', fontSize: 15, textAlign: 'center', fontWeight: '600' },
-  modalMessage: { color: '#78716C', fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 8, marginBottom: 14 },
+  modalCard: { width: '100%', maxWidth: 340, padding: 20, borderRadius: rayon, backgroundColor: couleurs.surface },
+  modalTitle: { color: couleurs.texte, fontSize: 17, textAlign: 'center', fontWeight: '700' },
+  modalMessage: {
+    color: couleurs.texteSecondaire,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 18,
+  },
   confirmLogout: {
-    minHeight: 40, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 8, backgroundColor: '#D62828',
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rayon,
+    backgroundColor: couleurs.erreur,
   },
-  confirmLogoutText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  cancelLogout: {
-    minHeight: 40, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#1E3A5F', borderRadius: 8, marginTop: 8,
-  },
-  cancelLogoutText: { color: '#1E3A5F', fontSize: 12, fontWeight: '700' },
+  confirmLogoutText: { color: couleurs.surface, fontSize: 15, fontWeight: '700' },
+  cancelLogout: { marginTop: 10 },
+  inactif: { opacity: 0.6 },
 });

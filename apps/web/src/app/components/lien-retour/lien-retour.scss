@@ -1,12 +1,24 @@
 :host {
   display: block;
+  margin-bottom: 12px;
 }
 
 button {
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 4px;
+  margin-left: -4px;
   border: none;
+  border-radius: 6px;
   background: transparent;
   font-size: 13px;
+  font-weight: 600;
   color: var(--couleur-texte-secondaire);
   cursor: pointer;
+
+  &:hover {
+    background: var(--couleur-fond-champ);
+    color: var(--couleur-texte);
+  }
 }

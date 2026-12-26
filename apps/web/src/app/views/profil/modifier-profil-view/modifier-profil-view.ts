@@ -17,6 +17,7 @@ import { LienRetour } from '../../../components/lien-retour/lien-retour';
 export class ModifierProfilView implements OnInit {
   compte = input.required<Compte>();
   erreur = input<string>('');
+  enregistrement = input<boolean>(false);
   enregistrer = output<DonneesProfil>();
   annuler = output<void>();
   retour = output<void>();
@@ -32,7 +33,9 @@ export class ModifierProfilView implements OnInit {
     this.langue.set(infos.langue);
   }
 
-  valider() {
+  valider(evenement?: Event) {
+    evenement?.preventDefault();
+    if (this.enregistrement()) return;
     this.enregistrer.emit({
       nom: this.nom(),
       telephone: this.telephone(),

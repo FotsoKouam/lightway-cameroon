@@ -1,52 +1,69 @@
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<header class="barre-mobile">
+  <button type="button" class="bouton-menu" aria-label="Ouvrir le menu" [attr.aria-expanded]="menuOuvert()" (click)="menuOuvert.set(true)">
+    <app-icone nom="menu" [taille]="22" />
+  </button>
+  <span class="marque-mobile">LightWay <span>Admin</span></span>
+</header>
+
 <div class="page">
-  <aside class="menu">
+  @if (menuOuvert()) {
+    <div class="voile" aria-hidden="true" (click)="menuOuvert.set(false)"></div>
+  }
+
+  <aside class="menu" [class.ouvert]="menuOuvert()" aria-label="Navigation principale">
     <div class="logo">
       <img class="logo-image" src="logo-lightway.png" alt="" />
       <div class="logo-texte">
         <span class="nom">LightWay</span>
         <span class="pays">CAMEROON</span>
       </div>
+      <button type="button" class="fermer" aria-label="Fermer le menu" (click)="menuOuvert.set(false)">
+        <app-icone nom="fermer" [taille]="20" />
+      </button>
     </div>
 
+    <p class="section">Administration</p>
     <nav class="liens">
-      <a class="lien" routerLink="/dashboard" routerLinkActive="actif">
-        <app-icone nom="utilisateur" [taille]="18" />
-        <span>Tableau de bord</span>
-      </a>
-      <span class="lien">
-        <app-icone nom="document" [taille]="18" />
-        <span>Journal des opérations</span>
-      </span>
+      @for (lien of principal; track lien.libelle) {
+        <a class="lien" [routerLink]="lien.lien" routerLinkActive="actif" ariaCurrentWhenActive="page">
+          <app-icone [nom]="lien.icone" [taille]="18" />
+          <span>{{ lien.libelle }}</span>
+        </a>
+      }
     </nav>
 
     <p class="section">Autres services</p>
-    <nav class="liens">
-      <span class="lien inactif">
-        <app-icone nom="position" [taille]="18" />
-        <span>Points routiers</span>
-      </span>
-      <span class="lien inactif">
-        <app-icone nom="alerte" [taille]="18" />
-        <span>Événements</span>
-      </span>
-      <span class="lien inactif">
-        <app-icone nom="statistiques" [taille]="18" />
-        <span>Statistiques</span>
-      </span>
-    </nav>
+    <ul class="liens">
+      @for (lien of bientot; track lien.libelle) {
+        <li class="lien inactif" aria-disabled="true">
+          <app-icone [nom]="lien.icone" [taille]="18" />
+          <span>{{ lien.libelle }}</span>
+          <span class="bientot">Bientôt</span>
+        </li>
+      }
+    </ul>
 
-    <a class="profil" routerLink="/profil" routerLinkActive="actif">
-      <span class="initiales">{{ lettres() }}</span>
-      <span class="profil-texte">
-        @if (vm.compte(); as compte) {
-          <strong>{{ compte.nom }}</strong>
+    <div class="compte">
+      <a class="profil" routerLink="/profil" routerLinkActive="actif" ariaCurrentWhenActive="page">
+        @if (nom()) {
+          <app-avatar [nom]="nom()" [taille]="36" />
+        } @else {
+          <span class="squelette avatar-squelette"></span>
         }
-        <span>Admin</span>
-      </span>
-    </a>
+        <span class="profil-texte">
+          <strong>{{ nom() || '…' }}</strong>
+          <span>Administrateur</span>
+        </span>
+      </a>
+      <button type="button" class="deconnexion" title="Se déconnecter" aria-label="Se déconnecter" (click)="seDeconnecter()">
+        <app-icone nom="deconnexion" [taille]="18" />
+      </button>
+    </div>
   </aside>
 
-  <section class="contenu">
+  <main id="contenu" class="contenu" tabindex="-1">
     <router-outlet />
-  </section>
+  </main>
 </div>

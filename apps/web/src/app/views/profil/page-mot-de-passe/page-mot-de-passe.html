@@ -1,8 +1,7 @@
-<main>
-  <app-mot-de-passe-view
-    [erreurs]="vm.erreursMotDePasse()"
-    (enregistrer)="vm.validerMotDePasse($event)"
-    (annuler)="vm.ouvrirProfil()"
-    (retour)="vm.ouvrirProfil()"
-  />
-</main>
+<app-mot-de-passe-view
+  [erreurs]="vm.erreursMotDePasse()"
+  [enregistrement]="vm.enregistrement()"
+  (enregistrer)="vm.validerMotDePasse($event)"
+  (annuler)="vm.ouvrirProfil()"
+  (retour)="vm.ouvrirProfil()"
+/>

@@ -4,19 +4,18 @@ import { LigneInfo } from '../../../models/ligne-info';
 import { Avatar } from '../../../components/avatar/avatar';
 import { Pastille } from '../../../components/pastille/pastille';
 import { CarteInfos } from '../../../components/carte-infos/carte-infos';
-import { Message } from '../../../components/message/message';
 import { Bouton } from '../../../components/bouton/bouton';
 import { Carte } from '../../../components/carte/carte';
+import { Icone } from '../../../components/icone/icone';
 
 @Component({
   selector: 'app-profil-view',
-  imports: [Avatar, Pastille, CarteInfos, Message, Bouton, Carte],
+  imports: [Avatar, Pastille, CarteInfos, Bouton, Carte, Icone],
   templateUrl: './profil-view.html',
   styleUrl: './profil-view.scss',
 })
 export class ProfilView {
   compte = input.required<Compte>();
-  message = input<string>('');
   modifier = output<void>();
   motDePasse = output<void>();
   deconnexion = output<void>();
@@ -25,7 +24,7 @@ export class ProfilView {
     const infos = this.compte();
     return [
       { titre: 'Identifiant', valeur: infos.identifiant },
-      { titre: 'Téléphone', valeur: infos.telephone },
+      { titre: 'Téléphone', valeur: infos.telephone || '—' },
       { titre: 'Langue', valeur: infos.langue },
       { titre: 'Créé le', valeur: infos.creeLe },
       { titre: 'Dernière connexion', valeur: infos.derniereConnexion },

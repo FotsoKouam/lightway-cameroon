@@ -1,35 +1,60 @@
-import { Image, StyleSheet, Text, View, Pressable, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState } from 'react';
-import Input from '../components/ui/Input';
+import { useRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInputInstance, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import ActionButton from '../components/ui/ActionButton';
 import { useRouter } from 'expo-router';
+import ActionButton from '../components/ui/ActionButton';
+import Input from '../components/ui/Input';
+import Screen from '../components/ui/Screen';
 import { authApi, setTokens } from '../services/api';
+import { couleurs, rayon } from '../theme';
+import { estErreurApi, messageErreur } from '../utils/erreurs';
+import { telephoneValide } from '../utils/identifiant';
+
+// Une saisie faite uniquement de chiffres (et de séparateurs) est un téléphone
+function ressembleATelephone(saisie: string): boolean {
+  return /^\+?[\d\s.()-]+$/.test(saisie.trim());
+}
 
 export default function Login() {
-  const [seSouvenir, setSeSouvenir] = useState(false);
-  const [telephone, setTelephone] = useState('');
-  const [motDePasse, setMotDePasse] = useState('');
-  const [langue, setLangue] = useState<'FR' | 'EN'>('FR');
-  const [chargement, setChargement] = useState(false);
   const router = useRouter();
+  const [identifiant, setIdentifiant] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
+  const [seSouvenir, setSeSouvenir] = useState(true);
+  const [chargement, setChargement] = useState(false);
+  const [erreurs, setErreurs] = useState<{ identifiant?: string; motDePasse?: string }>({});
+  const [erreurGenerale, setErreurGenerale] = useState('');
+  const champMotDePasse = useRef<TextInputInstance>(null);
+
+  function verifier() {
+    const resultat: typeof erreurs = {};
+    if (!identifiant.trim()) {
+      resultat.identifiant = 'Saisissez votre téléphone ou votre e-mail.';
+    } else if (ressembleATelephone(identifiant) && !telephoneValide(identifiant)) {
+      resultat.identifiant = 'Numéro invalide : 9 chiffres commençant par 6 ou 2.';
+    }
+    if (!motDePasse) {
+      resultat.motDePasse = 'Saisissez votre mot de passe.';
+    }
+    return resultat;
+  }
 
   async function handleLogin() {
-    if (!telephone.trim() || !motDePasse) {
-      Alert.alert('Champs requis', 'Veuillez saisir votre identifiant et votre mot de passe.');
+    const probleme = verifier();
+    setErreurs(probleme);
+    setErreurGenerale('');
+    if (Object.keys(probleme).length > 0) {
       return;
     }
     setChargement(true);
     try {
-      const rep = await authApi.login(telephone.trim(), motDePasse);
-      await setTokens(rep.accessToken, rep.refreshToken);
+      const rep = await authApi.login(identifiant.trim(), motDePasse);
+      await setTokens(rep.accessToken, rep.refreshToken, seSouvenir);
       router.replace('/home');
     } catch (err: unknown) {
-      const e = err as { message?: string; status?: number };
-      Alert.alert(
-        'Connexion impossible',
-        e?.message ?? 'Identifiant ou mot de passe incorrect.',
+      setErreurGenerale(
+        estErreurApi(err) && err.code === 'INVALID_CREDENTIALS'
+          ? 'Téléphone, e-mail ou mot de passe incorrect.'
+          : messageErreur(err, 'Connexion impossible. Réessayez.'),
       );
     } finally {
       setChargement(false);
@@ -37,110 +62,129 @@ export default function Login() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
-        <Image
-          source={require('../../assets/splash-icon.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-
+    <Screen>
+      <View style={styles.header}>
+        <Image source={require('../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" />
         <Text style={styles.tagline}>La route éclairée, la sécurité anticipée</Text>
-        <Text style={styles.title}>Connexion</Text>
-        <Text style={styles.subtitle}>Accédez à votre compte</Text>
-
-        <View style={styles.languageSwitch}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setLangue('FR')}
-            style={[styles.languageOption, langue === 'FR' && styles.languageSelected]}
-          >
-            <Text style={[styles.languageText, langue === 'FR' && styles.languageTextSelected]}>FR</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setLangue('EN')}
-            style={[styles.languageOption, langue === 'EN' && styles.languageSelected]}
-          >
-            <Text style={[styles.languageText, langue === 'EN' && styles.languageTextSelected]}>EN</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.form}>
-          <Input
-            label="Téléphone ou identifiant"
-            value={telephone}
-            onChangeText={setTelephone}
-            placeholder="+237 6XX XX XX XX"
-          />
-          <Input
-            label="Mot de passe"
-            value={motDePasse}
-            onChangeText={setMotDePasse}
-            placeholder="Votre mot de passe"
-            secure
-          />
-        </View>
-
-        <View style={styles.optionsRow}>
-          <View style={styles.rememberGroup}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: seSouvenir }}
-              onPress={() => setSeSouvenir(!seSouvenir)}
-              style={[styles.checkbox, seSouvenir && styles.checkboxChecked]}
-            >
-              {seSouvenir && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-            </Pressable>
-            <Text style={styles.rememberText}>Se souvenir de moi</Text>
-          </View>
-          <Pressable accessibilityRole="button">
-            <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
-          </Pressable>
-        </View>
-
-        <ActionButton label={chargement ? 'Connexion…' : 'Se connecter'} onPress={handleLogin} />
-
-        <View style={styles.signupFooter}>
-          <Text style={styles.signupPrompt}>Pas encore de compte ?</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/signup/type')}>
-            <Text style={styles.signupLink}>S'inscrire</Text>
-          </Pressable>
-        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          Connexion
+        </Text>
+        <Text style={styles.subtitle}>Heureux de vous revoir</Text>
       </View>
-    </SafeAreaView>
+
+      <View style={styles.form}>
+        <Input
+          label="Téléphone ou e-mail"
+          icon="person-outline"
+          value={identifiant}
+          onChangeText={setIdentifiant}
+          placeholder="6 99 12 34 56 ou nom@exemple.cm"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          textContentType="username"
+          keyboardType="email-address"
+          returnKeyType="next"
+          onSubmitEditing={() => champMotDePasse.current?.focus()}
+          error={erreurs.identifiant}
+        />
+        <Input
+          ref={champMotDePasse}
+          label="Mot de passe"
+          icon="lock-closed-outline"
+          value={motDePasse}
+          onChangeText={setMotDePasse}
+          placeholder="Votre mot de passe"
+          secure
+          autoCapitalize="none"
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={handleLogin}
+          error={erreurs.motDePasse}
+        />
+      </View>
+
+      <View style={styles.optionsRow}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: seSouvenir }}
+          onPress={() => setSeSouvenir(!seSouvenir)}
+          hitSlop={8}
+          style={styles.rememberGroup}
+        >
+          <View style={[styles.checkbox, seSouvenir && styles.checkboxChecked]}>
+            {seSouvenir && <Ionicons name="checkmark" size={14} color={couleurs.surface} />}
+          </View>
+          <Text style={styles.rememberText}>Rester connecté</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => router.push({ pathname: '/forgot-password', params: { identifiant: identifiant.trim() } })}
+        >
+          <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
+        </Pressable>
+      </View>
+
+      {erreurGenerale !== '' && (
+        <View style={styles.errorBox} accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle" size={18} color={couleurs.erreur} />
+          <Text style={styles.errorBoxText}>{erreurGenerale}</Text>
+        </View>
+      )}
+
+      <ActionButton label="Se connecter" loading={chargement} onPress={handleLogin} style={styles.submit} />
+
+      <View style={styles.signupFooter}>
+        <Text style={styles.signupPrompt}>Pas encore de compte ?</Text>
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/signup/type')}>
+          <Text style={styles.signupLink}>Créer un compte</Text>
+        </Pressable>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAF8F5' },
-  content: { flex: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 24 },
-  logo: { width: 280, height: 110, alignSelf: 'center' },
-  tagline: { marginTop: 12, fontSize: 12, color: '#78716C', textAlign: 'center' },
-  title: { marginTop: 20, fontSize: 26, fontWeight: '700', color: '#272421' },
-  subtitle: { marginTop: 6, fontSize: 14, color: '#78716C' },
-  languageSwitch: {
-    flexDirection: 'row', alignSelf: 'center', marginTop: 16, padding: 4,
-    borderRadius: 24, backgroundColor: '#EEEAE3',
-  },
-  languageOption: { width: 48, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  languageSelected: { backgroundColor: '#1E3A5F' },
-  languageText: { color: '#64748B', fontSize: 12, fontWeight: '600' },
-  languageTextSelected: { color: '#FFFFFF' },
-  form: { width: '100%', marginTop: 28, gap: 16 },
+  header: { alignItems: 'center', paddingTop: 8 },
+  logo: { width: 240, height: 96 },
+  tagline: { marginTop: 8, fontSize: 12, color: couleurs.texteSecondaire, textAlign: 'center' },
+  title: { marginTop: 20, fontSize: 28, fontWeight: '700', color: couleurs.texte },
+  subtitle: { marginTop: 4, fontSize: 15, color: couleurs.texteSecondaire },
+  form: { width: '100%', marginTop: 28, gap: 18 },
   optionsRow: {
-    width: '100%', flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', marginTop: 20,
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 18,
   },
   rememberGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkbox: {
-    width: 20, height: 20, borderWidth: 1, borderColor: '#1E3A5F',
-    borderRadius: 5, alignItems: 'center', justifyContent: 'center',
+    width: 20,
+    height: 20,
+    borderWidth: 1.5,
+    borderColor: couleurs.bleu,
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: '#1E3A5F' },
-  rememberText: { color: '#64748B', fontSize: 13 },
-  forgotText: { color: '#1E3A5F', fontSize: 13, fontWeight: '700' },
-  signupFooter: { alignItems: 'center', marginTop: 36 },
-  signupPrompt: { color: '#78716C', fontSize: 13 },
-  signupLink: { color: '#C64E0B', fontSize: 14, fontWeight: '700', marginTop: 8 },
+  checkboxChecked: { backgroundColor: couleurs.bleu },
+  rememberText: { color: couleurs.texte, fontSize: 14 },
+  forgotText: { color: couleurs.bleu, fontSize: 14, fontWeight: '700' },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 18,
+    padding: 12,
+    borderRadius: rayon,
+    backgroundColor: couleurs.erreurClair,
+  },
+  errorBoxText: { flex: 1, color: couleurs.erreur, fontSize: 14, lineHeight: 20 },
+  submit: { marginTop: 24 },
+  signupFooter: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 28 },
+  signupPrompt: { color: couleurs.texteSecondaire, fontSize: 14 },
+  signupLink: { color: couleurs.lien, fontSize: 14, fontWeight: '700' },
 });

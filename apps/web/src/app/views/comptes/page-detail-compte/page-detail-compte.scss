@@ -1,87 +1,134 @@
-main {
-  padding: 2rem;
-  max-width: 640px;
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1040px;
 }
 
 .entete {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
-.avatar-bloc {
+.titres {
+  flex: 1;
+  min-width: 200px;
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--couleur-primaire, #1e3a5f);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.25rem;
+.ligne-titre {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 h1 {
-  font-size: 1.25rem;
-  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
 }
 
-.identifiant {
-  color: var(--couleur-texte-secondaire, #64748b);
-  font-size: 0.875rem;
-  margin: 0;
-}
-
-.infos {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.info-grille {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.info-ligne {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.875rem;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 0.75rem;
-
-  &:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-}
-
-.info-label {
-  color: var(--couleur-texte-secondaire, #64748b);
-}
-
-.info-valeur {
-  font-weight: 600;
+.sous-titre {
+  color: var(--couleur-texte-secondaire);
+  word-break: break-all;
 }
 
 .actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.chargement {
-  color: var(--couleur-texte-secondaire, #64748b);
-  margin-top: 2rem;
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.infos {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--couleur-bordure);
+  }
+
+  dt {
+    color: var(--couleur-texte-secondaire);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+  }
+}
+
+.droits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--couleur-bleu-clair);
+    color: var(--couleur-bleu-fonce);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+.vide {
+  color: var(--couleur-texte-secondaire);
+}
+
+.erreur-bloc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.avatar-squelette {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.l1 {
+  width: 220px;
+  height: 18px;
+}
+
+.l2 {
+  width: 160px;
+  height: 12px;
+}
+
+.bloc-squelette {
+  height: 260px;
+  border-radius: var(--rayon-grand);
 }

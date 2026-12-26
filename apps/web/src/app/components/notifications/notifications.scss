@@ -1,0 +1,67 @@
+.pile {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 40px));
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--rayon);
+  background: var(--couleur-bleu-nuit);
+  color: var(--couleur-blanc);
+  box-shadow: var(--ombre-3);
+  animation: entree 200ms ease;
+}
+
+app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+
+.succes app-icone:first-child {
+  color: #6FD39B;
+}
+
+.erreur app-icone:first-child {
+  color: #FF8A80;
+}
+
+.info app-icone:first-child {
+  color: #9CC1EE;
+}
+
+p {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+button {
+  display: flex;
+  padding: 2px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--couleur-blanc);
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+@keyframes entree {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

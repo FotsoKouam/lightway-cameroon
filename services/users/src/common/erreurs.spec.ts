@@ -44,7 +44,7 @@ describe('Validation des corps de requête', () => {
   const conducteur = {
     nature: NatureCompte.CONDUCTEUR,
     nom: 'Jean Mballa',
-    identifiant: 'Jean.Mballa ',
+    identifiant: ' 6 70 00 00 00 ',
     motDePasse: 'MotDePasse123',
     contact: '+237670000000',
     langue: Langue.FR,
@@ -53,7 +53,7 @@ describe('Validation des corps de requête', () => {
 
   it('accepte l’exemple « conducteur » du contrat et normalise l’identifiant', async () => {
     const dto = (await valider(InscriptionDto, conducteur)) as InscriptionDto;
-    expect(dto.identifiant).toBe('jean.mballa');
+    expect(dto.identifiant).toBe('+237670000000');
   });
 
   it('accepte un mot de passe de 128 caractères et refuse au-delà', async () => {
@@ -80,7 +80,7 @@ describe('Validation des corps de requête', () => {
     const entreprise = {
       nature: NatureCompte.ENTREPRISE,
       nom: 'Transports Express',
-      identifiant: 'transports.express',
+      identifiant: 'Contact@Transports.example',
       motDePasse: 'MotDePasse123',
       contact: 'contact@transports.example',
       langue: Langue.FR,
@@ -95,12 +95,12 @@ describe('Validation des corps de requête', () => {
     ).resolves.toBeDefined();
   });
 
-  it('exige le contact et la langue', async () => {
-    const sansContactNiLangue = { ...conducteur, contact: undefined, langue: undefined };
-    const erreur = await valider(InscriptionDto, sansContactNiLangue).catch((e) => e);
+  it('exige la langue, mais pas le contact (l’identifiant en tient lieu)', async () => {
+    const erreur = await valider(InscriptionDto, { ...conducteur, langue: undefined }).catch((e) => e);
     const champs = erreur.getResponse().details.map((detail: { champ: string }) => detail.champ);
+    expect(champs).toEqual(['langue']);
 
-    expect(champs).toEqual(expect.arrayContaining(['contact', 'langue']));
+    await expect(valider(InscriptionDto, { ...conducteur, contact: undefined })).resolves.toBeDefined();
   });
 
   it('refuse la nature ADMINISTRATEUR à l’inscription', async () => {

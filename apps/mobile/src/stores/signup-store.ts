@@ -1,17 +1,30 @@
-// Store en mémoire pour les données d'inscription multi-étapes
-export type AccountType = 'UTILISATEUR' | 'CONDUCTEUR' | 'INSTITUTION' | 'ENTREPRISE';
+// Données de l'inscription, conservées en mémoire entre les étapes
+import type { Langue } from '../services/api';
 
-interface SignupData {
+export type AccountType = 'UTILISATEUR' | 'CONDUCTEUR' | 'INSTITUTION' | 'ENTREPRISE';
+export type ModeIdentifiant = 'telephone' | 'email';
+
+export interface SignupData {
   nature: AccountType;
   nom: string;
+  modeIdentifiant: ModeIdentifiant;
+  // Téléphone au format +237XXXXXXXXX ou e-mail : sert d'identifiant de connexion
   identifiant: string;
   motDePasse: string;
-  contact: string;
-  langue: 'FR' | 'EN';
-  consentementPosition: boolean;
+  langue: Langue;
+  nomInstitution: string;
+  typeInstitution: string;
+  raisonSociale: string;
+  secteurActivite: string;
 }
 
 let data: Partial<SignupData> = {};
+
+export const NATURES_ORGANISATION: AccountType[] = ['INSTITUTION', 'ENTREPRISE'];
+
+export function estOrganisation(nature: AccountType | undefined): boolean {
+  return nature !== undefined && NATURES_ORGANISATION.includes(nature);
+}
 
 export const signupStore = {
   set<K extends keyof SignupData>(key: K, value: SignupData[K]) {

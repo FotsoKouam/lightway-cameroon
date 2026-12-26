@@ -1,1 +1,4 @@
-<button type="button" (click)="clic.emit()">&lt; {{ texte() }}</button>
+<button type="button" (click)="clic.emit()">
+  <app-icone nom="chevron-gauche" [taille]="16" />
+  {{ texte() }}
+</button>

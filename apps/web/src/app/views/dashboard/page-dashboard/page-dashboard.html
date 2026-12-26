@@ -1,77 +1,104 @@
-<main>
-  <header class="entete">
-    <div>
-      <h1>Gestion des comptes</h1>
-      <p class="sous-titre">Comptes, droits d’accès et statuts de tous les profils de la plateforme.</p>
-    </div>
-    <div class="actions">
-      <app-bouton texte="Créer un administrateur" [petit]="true" (clic)="vm.creerAdministrateur()" />
-    </div>
-  </header>
+<header class="entete-page">
+  <div>
+    <h1>Gestion des comptes</h1>
+    <p class="sous-titre">Comptes, validations et statuts de tous les profils de la plateforme.</p>
+  </div>
+  <div class="actions">
+    <app-bouton
+      texte="Actualiser"
+      variante="contour"
+      icone="rafraichir"
+      [petit]="true"
+      [chargement]="vm.chargement()"
+      (clic)="vm.charger()"
+    />
+    <app-bouton texte="Créer un administrateur" icone="plus" [petit]="true" (clic)="vm.creerAdministrateur()" />
+  </div>
+</header>
 
-  <app-message [texte]="vm.message()" type="succes" />
+<app-message [texte]="vm.erreur()" type="erreur" />
 
-  @if (vm.statistiques(); as stats) {
-    <section class="statistiques">
-      <app-carte-statistique
-        titre="Comptes actifs"
-        [valeur]="stats.comptesActifs"
-        [etiquette]="'+' + stats.nouveauxCetteSemaine + ' cette semaine'"
-        note="Utilisateurs et conducteurs"
-        icone="utilisateur"
-        couleur="bleu"
-        couleurEtiquette="vert"
-      />
-      <app-carte-statistique
-        titre="En attente de droits"
-        [valeur]="stats.enAttenteDroits"
-        etiquette="À traiter"
-        note="Institutions et entreprises"
-        icone="horloge"
-        couleur="orange"
-        couleurEtiquette="orange"
-      />
-      <app-carte-statistique
-        titre="Comptes bloqués"
-        [valeur]="stats.comptesBloques"
-        etiquette="Action requise"
-        note="Bloqués ou verrouillés"
-        icone="cadenas"
-        couleur="rouge"
-        couleurEtiquette="rouge"
-      />
-      <app-carte-statistique
-        titre="Consentements position"
-        [valeur]="stats.consentementPosition + ' %'"
-        etiquette="Loi 2024/017"
-        note="Collecte de position accordée"
-        icone="validation"
-        couleur="vert"
-        couleurEtiquette="bleu"
-      />
-    </section>
-  }
+<section class="statistiques" aria-label="Indicateurs">
+  @let stats = vm.statistiques();
+  <app-carte-statistique
+    titre="Comptes actifs"
+    [chargement]="!stats"
+    [valeur]="stats?.comptesActifs ?? ''"
+    [etiquette]="'+' + (stats?.nouveauxCetteSemaine ?? 0) + ' cette semaine'"
+    note="Tous profils confondus"
+    icone="utilisateurs"
+    couleur="bleu"
+    couleurEtiquette="vert"
+  />
+  <app-carte-statistique
+    titre="En attente de validation"
+    [chargement]="!stats"
+    [valeur]="stats?.enAttenteDroits ?? ''"
+    [etiquette]="(stats?.enAttenteDroits ?? 0) > 0 ? 'À traiter' : ''"
+    note="Institutions et entreprises"
+    icone="horloge"
+    couleur="orange"
+    couleurEtiquette="orange"
+  />
+  <app-carte-statistique
+    titre="Comptes bloqués"
+    [chargement]="!stats"
+    [valeur]="stats?.comptesBloques ?? ''"
+    note="Bloqués ou verrouillés temporairement"
+    icone="cadenas"
+    couleur="rouge"
+  />
+  <app-carte-statistique
+    titre="Consentement position"
+    [chargement]="!stats"
+    [valeur]="(stats?.consentementPosition ?? 0) + ' %'"
+    etiquette="Loi 2024/017"
+    note="Utilisateurs et conducteurs"
+    icone="position"
+    couleur="vert"
+    couleurEtiquette="gris"
+  />
+</section>
 
-  <section class="principal">
-    <app-carte>
-      <app-table-comptes
-        [comptes]="vm.comptesPage()"
-        [recherche]="vm.recherche()"
-        [filtre]="vm.filtre()"
-        [nbEnAttente]="vm.nbEnAttente()"
-        [nbBloques]="vm.nbBloques()"
-        [page]="vm.page()"
-        [pages]="vm.pages()"
-        [intervalle]="vm.intervalle()"
-        (rechercher)="vm.changerRecherche($event)"
-        (filtrer)="vm.changerFiltre($event)"
-        (action)="vm.executer($event)"
-        (precedent)="vm.pagePrecedente()"
-        (suivant)="vm.pageSuivante()"
-        (aller)="vm.allerPage($event)"
-      />
-    </app-carte>
+<section class="principal">
+  <app-carte titre="Comptes" sousTitre="Recherchez un compte puis agissez directement depuis la liste.">
+    <app-table-comptes
+      [comptes]="vm.comptesPage()"
+      [chargement]="vm.chargement() && vm.comptes().length === 0"
+      [recherche]="vm.recherche()"
+      [filtre]="vm.filtre()"
+      [nbTotal]="vm.comptes().length"
+      [nbEnAttente]="vm.nbEnAttente()"
+      [nbBloques]="vm.nbBloques()"
+      [page]="vm.page()"
+      [pages]="vm.pages()"
+      [intervalle]="vm.intervalle()"
+      (rechercher)="vm.changerRecherche($event)"
+      (filtrer)="vm.changerFiltre($event)"
+      (action)="vm.demander($event)"
+      (ouvrir)="vm.ouvrirCompte($event)"
+      (precedent)="vm.allerPage(vm.page() - 1)"
+      (suivant)="vm.allerPage(vm.page() + 1)"
+      (aller)="vm.allerPage($event)"
+    />
+  </app-carte>
 
-    <app-journal-recent [operations]="vm.journal()" (consulter)="vm.consulterJournal()" />
-  </section>
-</main>
+  <app-journal-recent
+    [operations]="vm.journal()"
+    [chargement]="vm.chargement() && vm.journal().length === 0"
+    (consulter)="vm.consulterJournal()"
+  />
+</section>
+
+@if (texteConfirmation(); as texte) {
+  <app-dialogue-confirmation
+    [titre]="texte.titre"
+    [message]="texte.message"
+    [libelleConfirmer]="texte.libelle"
+    [danger]="texte.danger"
+    [avecMotif]="vm.confirmation()?.type === 'bloquer'"
+    [enCours]="vm.actionEnCours()"
+    (confirmer)="vm.confirmer($event)"
+    (annuler)="vm.annulerConfirmation()"
+  />
+}
