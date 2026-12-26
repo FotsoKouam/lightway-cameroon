@@ -3,8 +3,11 @@
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 1px solid var(--couleur-bordure);
   border-radius: 999px;
   background: var(--couleur-blanc);
@@ -12,10 +15,31 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+
+  &:hover:not(.actif) {
+    border-color: var(--couleur-bordure-forte);
+  }
+
+  &.actif {
+    border-color: var(--couleur-bleu);
+    background: var(--couleur-bleu);
+    color: var(--couleur-blanc);
+  }
 }
 
-button.actif {
-  border-color: var(--couleur-bleu);
-  background: var(--couleur-bleu);
-  color: var(--couleur-blanc);
+.compteur {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--couleur-fond-champ);
+  color: var(--couleur-texte-secondaire);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+
+  .actif & {
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--couleur-blanc);
+  }
 }

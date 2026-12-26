@@ -1,69 +1,77 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { CompteResume, DemandeAction, FiltreComptes } from '../models/compte-resume';
 import { OperationJournal } from '../models/operation-journal';
 import { StatistiquesComptes } from '../models/statistiques';
 import { ComptesService } from '../services/comptes-service';
-import { filtrerComptes } from '../utils/comptes';
+import { NotificationsService } from '../services/notifications-service';
+import { estBloque, filtrerComptes } from '../utils/comptes';
+import { messageErreur } from '../utils/erreurs';
+
+const PAR_PAGE = 8;
 
 @Injectable({ providedIn: 'root' })
 export class DashboardViewmodel {
   private comptesService = inject(ComptesService);
+  private notifications = inject(NotificationsService);
   private router = inject(Router);
-  private parPage = 5;
 
   statistiques = signal<StatistiquesComptes | null>(null);
   comptes = signal<CompteResume[]>([]);
   journal = signal<OperationJournal[]>([]);
+  chargement = signal(true);
+  erreur = signal('');
   recherche = signal('');
   filtre = signal<FiltreComptes>('tous');
   page = signal(1);
-  message = signal('');
+
+  // Action en attente de confirmation dans la boîte de dialogue
+  confirmation = signal<DemandeAction | null>(null);
+  actionEnCours = signal(false);
 
   comptesFiltres = computed(() => filtrerComptes(this.comptes(), this.recherche(), this.filtre()));
-  nbEnAttente = computed(() => this.comptes().filter((compte) => compte.statut === 'En attente de droits').length);
-  nbBloques = computed(() => this.comptes().filter((compte) => compte.statut === 'Bloqué').length);
-  totalPages = computed(() => Math.max(1, Math.ceil(this.comptesFiltres().length / this.parPage)));
-
-  pages = computed(() => {
-    const numeros: number[] = [];
-    for (let numero = 1; numero <= this.totalPages(); numero++) {
-      numeros.push(numero);
-    }
-    return numeros;
-  });
+  nbEnAttente = computed(() => this.comptes().filter((compte) => compte.statut === 'En attente').length);
+  nbBloques = computed(() => this.comptes().filter((compte) => estBloque(compte.statut)).length);
+  totalPages = computed(() => Math.max(1, Math.ceil(this.comptesFiltres().length / PAR_PAGE)));
+  pages = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
 
   comptesPage = computed(() => {
-    const debut = (this.page() - 1) * this.parPage;
-    return this.comptesFiltres().slice(debut, debut + this.parPage);
+    const debut = (this.page() - 1) * PAR_PAGE;
+    return this.comptesFiltres().slice(debut, debut + PAR_PAGE);
   });
 
   intervalle = computed(() => {
     const total = this.comptesFiltres().length;
     if (total === 0) {
-      return '0 compte';
+      return 'Aucun compte';
     }
-    const debut = (this.page() - 1) * this.parPage + 1;
-    const fin = Math.min(this.page() * this.parPage, total);
-    return debut + '-' + fin + ' sur ' + total;
+    const debut = (this.page() - 1) * PAR_PAGE + 1;
+    const fin = Math.min(this.page() * PAR_PAGE, total);
+    return `${debut}–${fin} sur ${total} compte${total > 1 ? 's' : ''}`;
   });
 
-  constructor() {
-    this.charger();
-  }
-
   charger() {
-    this.comptesService.lireStatistiques().subscribe((resultat: StatistiquesComptes) => {
-      this.statistiques.set(resultat);
-    });
-    this.comptesService.lireComptes().subscribe((resultat: CompteResume[]) => {
-      this.comptes.set(resultat);
-      if (this.page() > this.totalPages()) {
-        this.page.set(1);
-      }
-    });
-    this.comptesService.lireJournal().subscribe((resultat: OperationJournal[]) => {
-      this.journal.set(resultat);
+    this.chargement.set(true);
+    this.erreur.set('');
+    forkJoin({
+      statistiques: this.comptesService.lireStatistiques(),
+      comptes: this.comptesService.lireComptes(),
+      journal: this.comptesService.lireJournal(6),
+    }).subscribe({
+      next: ({ statistiques, comptes, journal }) => {
+        this.statistiques.set(statistiques);
+        this.comptes.set(comptes);
+        this.journal.set(journal);
+        this.chargement.set(false);
+        if (this.page() > this.totalPages()) {
+          this.page.set(1);
+        }
+      },
+      error: (erreur: unknown) => {
+        this.chargement.set(false);
+        this.erreur.set(messageErreur(erreur, 'Impossible de charger les comptes.'));
+      },
     });
   }
 
@@ -77,37 +85,52 @@ export class DashboardViewmodel {
     this.page.set(1);
   }
 
-  pagePrecedente() {
-    if (this.page() > 1) {
-      this.page.set(this.page() - 1);
-    }
-  }
-
-  pageSuivante() {
-    if (this.page() < this.totalPages()) {
-      this.page.set(this.page() + 1);
-    }
-  }
-
   allerPage(numero: number) {
-    this.page.set(numero);
+    this.page.set(Math.min(Math.max(numero, 1), this.totalPages()));
   }
 
-  executer(demande: DemandeAction) {
-    const identifiant = demande.compte.identifiant;
-    this.message.set('');
-    if (demande.type === 'bloquer') {
-      this.comptesService.bloquer(identifiant).subscribe(() => this.charger());
-    }
-    if (demande.type === 'debloquer') {
-      this.comptesService.debloquer(identifiant).subscribe(() => this.charger());
-    }
-    if (demande.type === 'attribuer') {
-      this.comptesService.attribuerDroits(identifiant).subscribe(() => this.charger());
-    }
+  demander(demande: DemandeAction) {
     if (demande.type === 'detail') {
-      this.router.navigate(['/comptes', demande.compte.identifiant]);
+      this.ouvrirCompte(demande.compte);
+      return;
     }
+    this.confirmation.set(demande);
+  }
+
+  ouvrirCompte(compte: CompteResume) {
+    this.router.navigate(['/comptes', compte.identifiant]);
+  }
+
+  annulerConfirmation() {
+    this.confirmation.set(null);
+  }
+
+  confirmer(motif: string) {
+    const demande = this.confirmation();
+    if (!demande) {
+      return;
+    }
+    const { identifiant, nom } = demande.compte;
+    const appel =
+      demande.type === 'bloquer'
+        ? this.comptesService.bloquer(identifiant, motif)
+        : this.comptesService.activer(identifiant);
+
+    this.actionEnCours.set(true);
+    appel.subscribe({
+      next: () => {
+        this.actionEnCours.set(false);
+        this.confirmation.set(null);
+        const verbes = { bloquer: 'bloqué', debloquer: 'débloqué', valider: 'validé', detail: '' };
+        this.notifications.succes(`Compte de ${nom} ${verbes[demande.type]}.`);
+        this.charger();
+      },
+      error: (erreur: unknown) => {
+        this.actionEnCours.set(false);
+        this.confirmation.set(null);
+        this.notifications.erreur(messageErreur(erreur, 'L’action n’a pas pu être effectuée.'));
+      },
+    });
   }
 
   creerAdministrateur() {
@@ -115,6 +138,6 @@ export class DashboardViewmodel {
   }
 
   consulterJournal() {
-    this.message.set('Journal disponible dans le dashboard.');
+    this.router.navigate(['/journal']);
   }
 }

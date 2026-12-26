@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Input from '../components/ui/Input';
 import ActionButton from '../components/ui/ActionButton';
 import { profilApi } from '../services/api';
+import { messageErreur } from '../utils/erreurs';
 
 export default function EditProfile() {
   const router = useRouter();
@@ -26,8 +27,7 @@ export default function EditProfile() {
         setLangue(data.langue === 'EN' ? 'EN' : 'FR');
       })
       .catch((err: unknown) => {
-        const e = err as { status?: number; message?: string };
-        Alert.alert('Erreur ' + (e?.status ?? '?'), e?.message ?? JSON.stringify(err));
+        Alert.alert('Profil indisponible', messageErreur(err, 'Impossible de charger votre profil.'));
       })
       .finally(() => setChargement(false));
   }, []);
@@ -38,8 +38,7 @@ export default function EditProfile() {
       await profilApi.modifier({ nom: nom.trim(), contact: telephone.trim(), langue });
       Alert.alert('Succès', 'Profil mis à jour.', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      Alert.alert('Erreur', e?.message ?? 'Impossible de mettre à jour le profil.');
+      Alert.alert('Erreur', messageErreur(err, 'Impossible de mettre à jour le profil.'));
     } finally {
       setSauvegarde(false);
     }
@@ -73,8 +72,20 @@ export default function EditProfile() {
 
           <View style={styles.form}>
             <Input label="Nom complet" value={nom} onChangeText={setNom} placeholder="Votre nom complet" />
-            <Input label="Téléphone" value={telephone} onChangeText={setTelephone} placeholder="+237 6XX XX XX XX" />
-            <Input label="Identifiant" value={identifiant} onChangeText={setIdentifiant} placeholder="Votre identifiant" />
+            <Input
+              label="Contact (téléphone ou e-mail)"
+              value={telephone}
+              onChangeText={setTelephone}
+              placeholder="+237 6XX XX XX XX"
+              autoCapitalize="none"
+            />
+            <Input
+              label="Identifiant de connexion"
+              value={identifiant}
+              onChangeText={setIdentifiant}
+              editable={false}
+              hint="Sert à vous connecter : il ne peut pas être modifié."
+            />
           </View>
 
           <Text style={styles.languageLabel}>Langue</Text>
@@ -88,7 +99,7 @@ export default function EditProfile() {
           </View>
         </View>
 
-        <ActionButton label={sauvegarde ? 'Enregistrement…' : 'Enregistrer'} onPress={handleSauvegarder} />
+        <ActionButton label="Enregistrer" loading={sauvegarde} onPress={handleSauvegarder} />
       </View>
     </SafeAreaView>
   );

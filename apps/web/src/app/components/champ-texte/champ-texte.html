@@ -1,23 +1,44 @@
-<label>
+<label [for]="id">
   {{ libelle() }}
-  <span class="zone" [class.invalide]="erreur() !== ''">
-    <input #champ [type]="typeAffiche()" [value]="valeur()" (input)="saisir(champ)" />
-    @if (type() === 'password') {
-      <button
-        type="button"
-        class="oeil"
-        [attr.aria-label]="visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-        (click)="basculer()"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"></path>
-          <circle cx="12" cy="12" r="3"></circle>
-          @if (visible()) {
-            <path d="M3 3l18 18"></path>
-          }
-        </svg>
-      </button>
-    }
-  </span>
+  @if (requis()) {
+    <span class="requis" aria-hidden="true">*</span>
+  }
 </label>
-<app-message [texte]="erreur()" type="erreur" />
+<span class="zone" [class.invalide]="erreur() !== ''" [class.desactive]="desactive()">
+  <input
+    #champ
+    [id]="id"
+    [type]="typeAffiche()"
+    [value]="valeur()"
+    [placeholder]="placeholder()"
+    [attr.autocomplete]="autocomplete()"
+    [attr.inputmode]="chiffresSeulement() ? 'numeric' : null"
+    [required]="requis()"
+    [disabled]="desactive()"
+    [attr.aria-invalid]="erreur() !== '' || null"
+    [attr.aria-describedby]="descriptions()"
+    (input)="saisir(champ)"
+  />
+  @if (type() === 'password') {
+    <button
+      type="button"
+      class="oeil"
+      [attr.aria-label]="visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+      [attr.aria-pressed]="visible()"
+      (click)="basculer()"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+        @if (visible()) {
+          <path d="M3 3l18 18"></path>
+        }
+      </svg>
+    </button>
+  }
+</span>
+@if (erreur()) {
+  <p class="erreur" [id]="id + '-erreur'" role="alert">{{ erreur() }}</p>
+} @else if (aide()) {
+  <p class="aide" [id]="id + '-aide'">{{ aide() }}</p>
+}

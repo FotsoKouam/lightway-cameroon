@@ -5,6 +5,7 @@
 .ligne {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   padding: 12px 0;
   border-top: 1px solid var(--couleur-bordure);
   font-size: 14px;
@@ -16,5 +17,7 @@
 
 .valeur {
   font-weight: 600;
+  text-align: right;
+  word-break: break-word;
   color: var(--couleur-texte);
 }

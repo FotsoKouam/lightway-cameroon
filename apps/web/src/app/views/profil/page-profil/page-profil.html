@@ -1,13 +1,18 @@
-<main>
-  @if (vm.compte(); as compte) {
-    <app-profil-view
-      [compte]="compte"
-      [message]="vm.message()"
-      (modifier)="vm.ouvrirModifier()"
-      (motDePasse)="vm.ouvrirMotDePasse()"
-      (deconnexion)="vm.seDeconnecter()"
-    />
-  } @else {
-    <p>Chargement…</p>
-  }
-</main>
+@if (vm.compte(); as compte) {
+  <app-profil-view
+    [compte]="compte"
+    (modifier)="vm.ouvrirModifier()"
+    (motDePasse)="vm.ouvrirMotDePasse()"
+    (deconnexion)="vm.seDeconnecter()"
+  />
+} @else if (vm.erreurChargement()) {
+  <div class="etat">
+    <app-message [texte]="vm.erreurChargement()" type="erreur" />
+    <app-bouton texte="Réessayer" variante="contour" icone="rafraichir" [petit]="true" (clic)="vm.charger()" />
+  </div>
+} @else {
+  <div class="etat" aria-busy="true">
+    <span class="squelette titre"></span>
+    <span class="squelette bloc"></span>
+  </div>
+}

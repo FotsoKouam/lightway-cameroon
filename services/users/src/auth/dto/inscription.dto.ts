@@ -1,6 +1,17 @@
 import { Langue, NatureCompte } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { Equals, IsEnum, IsIn, IsNotEmpty, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator';
+import {
+  Equals,
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { LONGUEUR_MAX_MOT_DE_PASSE, LONGUEUR_MIN_MOT_DE_PASSE } from '../../common/constantes';
 import { nettoyer, normaliserIdentifiant } from './transformations';
 
@@ -13,6 +24,8 @@ export const NATURES_INSCRIPTION = [
 ] as const;
 
 export type NatureInscription = (typeof NATURES_INSCRIPTION)[number];
+
+export const IDENTIFIANT_INSCRIPTION = /^(\+237[26]\d{8}|[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,})$/;
 
 // Natures qui doivent consentir à la collecte de leur position pour s'inscrire
 export const NATURES_AVEC_CONSENTEMENT: NatureCompte[] = [NatureCompte.UTILISATEUR, NatureCompte.CONDUCTEUR];
@@ -29,11 +42,12 @@ export class InscriptionDto {
   @Length(2, 120, { message: 'Le nom doit contenir entre 2 et 120 caractères' })
   nom: string;
 
+  // Le téléphone (normalisé en +237XXXXXXXXX) ou l'adresse e-mail sert d'identifiant de connexion
   @Transform(normaliserIdentifiant)
   @IsString()
-  @Length(3, 50, { message: "L'identifiant doit contenir entre 3 et 50 caractères" })
-  @Matches(/^[a-z0-9@._+-]+$/, {
-    message: "L'identifiant ne peut contenir que des lettres, des chiffres et les caractères @ . _ + -",
+  @MaxLength(100)
+  @Matches(IDENTIFIANT_INSCRIPTION, {
+    message: 'Saisissez un numéro camerounais (ex. 6 99 12 34 56) ou une adresse e-mail valide',
   })
   identifiant: string;
 
@@ -43,12 +57,13 @@ export class InscriptionDto {
   })
   motDePasse: string;
 
-  // Numéro de téléphone ou adresse e-mail
+  // Téléphone ou e-mail où joindre le titulaire ; par défaut, l'identifiant
+  @IsOptional()
   @Transform(nettoyer)
   @IsString()
-  @IsNotEmpty({ message: 'Le contact est obligatoire' })
+  @IsNotEmpty({ message: 'Le contact ne peut pas être vide' })
   @MaxLength(100)
-  contact: string;
+  contact?: string;
 
   @IsEnum(Langue, { message: 'La langue doit être FR ou EN' })
   langue: Langue;

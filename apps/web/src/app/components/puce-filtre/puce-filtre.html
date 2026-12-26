@@ -1,1 +1,6 @@
-<button type="button" [class.actif]="actif()" (click)="clic.emit()">{{ texte() }}</button>
+<button type="button" [class.actif]="actif()" [attr.aria-pressed]="actif()" (click)="clic.emit()">
+  {{ texte() }}
+  @if (compteur() !== null) {
+    <span class="compteur">{{ compteur() }}</span>
+  }
+</button>

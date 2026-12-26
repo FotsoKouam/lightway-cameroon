@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { Compte, DonneesProfil } from '../models/compte';
+import { formaterDate } from '../utils/formatage';
 
 interface CompteApi {
   idCompte: number;
@@ -16,15 +17,30 @@ interface CompteApi {
   dateCreation: string;
 }
 
+const NATURES: Record<string, string> = {
+  ADMINISTRATEUR: 'Administrateur',
+  UTILISATEUR: 'Utilisateur',
+  CONDUCTEUR: 'Conducteur',
+  INSTITUTION: 'Institution',
+  ENTREPRISE: 'Entreprise',
+};
+
+const STATUTS: Record<string, string> = {
+  ACTIF: 'Actif',
+  EN_ATTENTE_DROITS: 'En attente',
+  BLOQUE: 'Bloqué',
+  BLOQUE_TEMPORAIREMENT: 'Verrouillé',
+};
+
 function versCompte(api: CompteApi): Compte {
   return {
     nom: api.nom,
     telephone: api.contact ?? '',
     identifiant: api.identifiant,
     langue: api.langue === 'EN' ? 'English' : 'Français',
-    type: api.nature,
-    statut: api.statut,
-    creeLe: new Date(api.dateCreation).toLocaleDateString('fr-FR'),
+    type: NATURES[api.nature] ?? api.nature,
+    statut: STATUTS[api.statut] ?? api.statut,
+    creeLe: formaterDate(api.dateCreation),
     derniereConnexion: '',
   };
 }

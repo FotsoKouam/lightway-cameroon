@@ -1,54 +1,106 @@
-<main>
-  <app-lien-retour texte="Retour aux comptes" (clic)="retour()" />
+<app-lien-retour texte="Retour aux comptes" (clic)="retour()" />
 
-  <app-message [texte]="message()" type="succes" />
-  <app-message [texte]="erreur()" type="erreur" />
-
-  @if (compte(); as c) {
-    <header class="entete">
-      <div class="avatar-bloc">
-        <div class="avatar">{{ c.nom[0]?.toUpperCase() }}</div>
-        <div>
-          <h1>{{ c.nom }}</h1>
-          <p class="identifiant">{{ c.identifiant }}</p>
-        </div>
+@if (erreur()) {
+  <div class="erreur-bloc">
+    <app-message [texte]="erreur()" type="erreur" />
+    <app-bouton texte="Réessayer" variante="contour" icone="rafraichir" [petit]="true" (clic)="charger()" />
+  </div>
+} @else if (chargement()) {
+  <section class="entete" aria-hidden="true">
+    <span class="squelette avatar-squelette"></span>
+    <div class="titres">
+      <span class="squelette l1"></span>
+      <span class="squelette l2"></span>
+    </div>
+  </section>
+  <div class="squelette bloc-squelette"></div>
+} @else if (compte(); as c) {
+  <section class="entete">
+    <app-avatar [nom]="c.nom" [taille]="64" />
+    <div class="titres">
+      <div class="ligne-titre">
+        <h1>{{ c.nom }}</h1>
+        <app-pastille [texte]="c.statut" [couleur]="couleur()" [point]="true" />
       </div>
-      <app-pastille [texte]="statutLabel" [couleur]="couleur" />
-    </header>
+      <p class="sous-titre">{{ c.nature }} · {{ c.identifiant }}</p>
+    </div>
+    <div class="actions">
+      @if (peutActiver()) {
+        <app-bouton [texte]="libelleActivation()" icone="coche" (clic)="demander('activer')" />
+      }
+      @if (peutBloquer()) {
+        <app-bouton texte="Bloquer" variante="danger" icone="cadenas" (clic)="demander('bloquer')" />
+      }
+    </div>
+  </section>
 
-    <section class="infos">
-      <div class="info-grille">
-        <div class="info-ligne">
-          <span class="info-label">Nature</span>
-          <span class="info-valeur">{{ c.nature }}</span>
-        </div>
-        <div class="info-ligne">
-          <span class="info-label">Contact</span>
-          <span class="info-valeur">{{ c.contact ?? '—' }}</span>
-        </div>
-        <div class="info-ligne">
-          <span class="info-label">Langue</span>
-          <span class="info-valeur">{{ c.langue }}</span>
-        </div>
-        <div class="info-ligne">
-          <span class="info-label">Statut</span>
-          <span class="info-valeur">{{ statutLabel }}</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="actions">
-      @if (peutBloquer) {
-        <app-bouton texte="Bloquer le compte" variante="danger" (clic)="bloquer()" />
-      }
-      @if (peutDebloquer) {
-        <app-bouton texte="Débloquer le compte" (clic)="debloquer()" />
-      }
-      @if (peutAttribuer) {
-        <app-bouton texte="Attribuer les droits" (clic)="attribuer()" />
-      }
-    </section>
-  } @else if (!erreur()) {
-    <p class="chargement">Chargement…</p>
+  @if (c.statut === 'En attente') {
+    <app-message type="info" texte="Ce compte attend une validation. Vérifiez les informations de l’organisation avant de l’activer." />
   }
-</main>
+
+  <div class="grille">
+    <app-carte titre="Informations">
+      <dl class="infos">
+        @for (ligne of informations(); track ligne.titre) {
+          <div>
+            <dt>{{ ligne.titre }}</dt>
+            <dd>{{ ligne.valeur }}</dd>
+          </div>
+        }
+      </dl>
+    </app-carte>
+
+    <div class="colonne">
+      @if (c.organisation; as org) {
+        <app-carte [titre]="org.libelle">
+          <dl class="infos">
+            <div>
+              <dt>Nom</dt>
+              <dd>{{ org.nom }}</dd>
+            </div>
+            <div>
+              <dt>Catégorie</dt>
+              <dd>{{ org.type }}</dd>
+            </div>
+          </dl>
+        </app-carte>
+      }
+
+      <app-carte titre="Droits" sousTitre="Permissions associées au compte">
+        @if (c.droits.length > 0) {
+          <ul class="droits">
+            @for (droit of c.droits; track droit) {
+              <li>{{ droit }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="vide">Aucun droit particulier.</p>
+        }
+      </app-carte>
+    </div>
+  </div>
+}
+
+@if (confirmation(); as action) {
+  @if (action === 'bloquer') {
+    <app-dialogue-confirmation
+      titre="Bloquer ce compte ?"
+      message="L’utilisateur sera déconnecté et ne pourra plus se connecter jusqu’à son déblocage."
+      libelleConfirmer="Bloquer le compte"
+      [danger]="true"
+      [avecMotif]="true"
+      [enCours]="enCours()"
+      (confirmer)="confirmer($event)"
+      (annuler)="annuler()"
+    />
+  } @else {
+    <app-dialogue-confirmation
+      [titre]="libelleActivation() + ' ?'"
+      message="Le compte retrouvera un accès complet à l’application."
+      [libelleConfirmer]="libelleActivation()"
+      [enCours]="enCours()"
+      (confirmer)="confirmer($event)"
+      (annuler)="annuler()"
+    />
+  }
+}

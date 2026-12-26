@@ -7,6 +7,7 @@ import { Component, input, output } from '@angular/core';
 })
 export class PuceFiltre {
   texte = input.required<string>();
+  compteur = input<number | null>(null);
   actif = input<boolean>(false);
   clic = output<void>();
 }

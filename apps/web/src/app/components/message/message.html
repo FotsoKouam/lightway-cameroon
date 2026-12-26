@@ -1,3 +1,6 @@
 @if (texte() !== '') {
-  <p [class]="type()">{{ texte() }}</p>
+  <p [class]="type()" [attr.role]="type() === 'erreur' ? 'alert' : 'status'">
+    <app-icone [nom]="icone()" [taille]="18" />
+    <span>{{ texte() }}</span>
+  </p>
 }

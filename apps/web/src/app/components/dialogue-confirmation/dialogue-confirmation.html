@@ -1,0 +1,38 @@
+<div class="voile" (click)="fermer()" aria-hidden="true"></div>
+<div
+  #panneau
+  class="panneau"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="dialogue-titre"
+  aria-describedby="dialogue-message"
+  tabindex="-1"
+>
+  <h2 id="dialogue-titre">{{ titre() }}</h2>
+  @if (message()) {
+    <p id="dialogue-message">{{ message() }}</p>
+  }
+  @if (avecMotif()) {
+    <label class="motif">
+      Motif <span class="facultatif">(facultatif, communiqué au titulaire)</span>
+      <textarea
+        #champ
+        rows="3"
+        maxlength="255"
+        placeholder="Ex. Signalements abusifs répétés"
+        [value]="motif()"
+        (input)="motif.set(champ.value)"
+      ></textarea>
+    </label>
+  }
+  <div class="actions">
+    <app-bouton texte="Annuler" variante="contour" [petit]="true" [desactive]="enCours()" (clic)="fermer()" />
+    <app-bouton
+      [texte]="libelleConfirmer()"
+      [variante]="danger() ? 'danger-plein' : 'plein'"
+      [petit]="true"
+      [chargement]="enCours()"
+      (clic)="confirmer.emit(motif().trim())"
+    />
+  </div>
+</div>

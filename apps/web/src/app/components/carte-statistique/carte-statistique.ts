@@ -12,7 +12,8 @@ import { PuceIcone } from '../puce-icone/puce-icone';
 })
 export class CarteStatistique {
   titre = input.required<string>();
-  valeur = input.required<string | number>();
+  valeur = input<string | number>('');
+  chargement = input<boolean>(false);
   etiquette = input<string>('');
   note = input<string>('');
   icone = input.required<NomIcone>();

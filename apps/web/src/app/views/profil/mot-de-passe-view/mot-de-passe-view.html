@@ -1,37 +1,50 @@
 <app-lien-retour texte="Mon profil" (clic)="retour.emit()" />
-<h1>Changer le mot de passe</h1>
+
+<header class="entete-page">
+  <div>
+    <h1>Changer le mot de passe</h1>
+    <p class="sous-titre">Choisissez un mot de passe d’au moins 8 caractères, avec chiffres et majuscules.</p>
+  </div>
+</header>
 
 <app-carte>
-  <app-champ-texte
-    libelle="Mot de passe actuel"
-    type="password"
-    [valeur]="ancien()"
-    [erreur]="erreurs().ancien"
-    (changement)="ancien.set($event)"
-  />
-
-  <div class="groupe">
+  <form class="formulaire" (submit)="valider($event)" novalidate>
     <app-champ-texte
-      libelle="Nouveau mot de passe"
+      libelle="Mot de passe actuel"
       type="password"
-      [valeur]="nouveau()"
-      [erreur]="erreurs().nouveau"
-      (changement)="nouveau.set($event)"
+      autocomplete="current-password"
+      [requis]="true"
+      [valeur]="ancien()"
+      [erreur]="erreurs().ancien"
+      (changement)="ancien.set($event)"
     />
-    <app-barre-force [force]="force()" />
-    <p class="note">8 caractères minimum</p>
-  </div>
 
-  <app-champ-texte
-    libelle="Confirmer le mot de passe"
-    type="password"
-    [valeur]="confirmation()"
-    [erreur]="erreurs().confirmation"
-    (changement)="confirmation.set($event)"
-  />
+    <div class="groupe">
+      <app-champ-texte
+        libelle="Nouveau mot de passe"
+        type="password"
+        autocomplete="new-password"
+        [requis]="true"
+        [valeur]="nouveau()"
+        [erreur]="erreurs().nouveau"
+        (changement)="nouveau.set($event)"
+      />
+      <app-barre-force [force]="force()" />
+    </div>
 
-  <div class="boutons">
-    <app-bouton texte="Annuler" variante="contour" (clic)="annuler.emit()" />
-    <app-bouton texte="Enregistrer" (clic)="valider()" />
-  </div>
+    <app-champ-texte
+      libelle="Confirmer le nouveau mot de passe"
+      type="password"
+      autocomplete="new-password"
+      [requis]="true"
+      [valeur]="confirmation()"
+      [erreur]="erreurs().confirmation"
+      (changement)="confirmation.set($event)"
+    />
+
+    <div class="boutons">
+      <app-bouton texte="Annuler" variante="fantome" (clic)="annuler.emit()" />
+      <app-bouton texte="Mettre à jour" type="submit" [chargement]="enregistrement()" />
+    </div>
+  </form>
 </app-carte>

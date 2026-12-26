@@ -1,0 +1,46 @@
+<header class="entete-page">
+  <div>
+    <h1>Journal des opérations</h1>
+    <p class="sous-titre">Historique des actions sensibles : créations, validations, blocages et connexions administrateur.</p>
+  </div>
+  <div class="actions">
+    <app-bouton texte="Actualiser" variante="contour" icone="rafraichir" [petit]="true" [chargement]="chargement()" (clic)="charger()" />
+  </div>
+</header>
+
+<app-message [texte]="erreur()" type="erreur" />
+
+<app-carte>
+  <div class="filtres" role="group" aria-label="Filtrer par type d’opération">
+    @for (f of filtres; track f.valeur) {
+      <app-puce-filtre [texte]="f.libelle" [compteur]="chargement() ? null : compter(f.valeur)" [actif]="filtre() === f.valeur" (clic)="filtre.set(f.valeur)" />
+    }
+  </div>
+
+  <ol class="liste">
+    @if (chargement() && operations().length === 0) {
+      @for (ligne of lignesSquelette; track ligne) {
+        <li aria-hidden="true">
+          <span class="squelette puce"></span>
+          <div class="corps"><span class="squelette l1"></span><span class="squelette l2"></span></div>
+        </li>
+      }
+    } @else {
+      @for (operation of affichees(); track operation.id) {
+        <li>
+          <app-puce-icone [nom]="icone(operation.type)" [couleur]="couleur(operation.type)" />
+          <div class="corps">
+            <p class="titre">{{ operation.titre }}</p>
+            @if (operation.detail) {
+              <p class="detail">{{ operation.detail }}</p>
+            }
+            <p class="meta">Par {{ operation.auteur }}</p>
+          </div>
+          <time [attr.datetime]="operation.date" [title]="dateComplete(operation.date)">{{ quand(operation.date) }}</time>
+        </li>
+      } @empty {
+        <li class="vide">Aucune opération de ce type.</li>
+      }
+    }
+  </ol>
+</app-carte>

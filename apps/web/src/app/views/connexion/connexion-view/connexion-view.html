@@ -1,5 +1,5 @@
 <section class="page">
-  <div class="gauche">
+  <div class="gauche" aria-hidden="true">
     <div class="marque">
       <img class="logo" src="logo-lightway.png" alt="" />
       <div class="marque-texte">
@@ -9,42 +9,57 @@
     </div>
 
     <div class="message">
-      <h1>Plateforme d’administration</h1>
-      <p>La route éclairée, la sécurité anticipée</p>
+      <h1>La route éclairée,<br /><span>la sécurité anticipée.</span></h1>
+      <p>Gérez les comptes, les droits d’accès et le suivi des opérations de la plateforme.</p>
     </div>
 
-    <svg class="trace" viewBox="0 0 400 220" aria-hidden="true">
-      <line x1="0" y1="215" x2="365" y2="35" stroke-width="6" stroke-linecap="round"></line>
+    <ul class="atouts">
+      <li><app-icone nom="utilisateurs" [taille]="18" /> Validation des institutions et entreprises</li>
+      <li><app-icone nom="bouclier" [taille]="18" /> Blocage et déblocage des comptes</li>
+      <li><app-icone nom="document" [taille]="18" /> Journal des opérations sensibles</li>
+    </ul>
+
+    <svg class="trace" viewBox="0 0 400 220">
+      <path d="M0 215 C 120 200, 160 120, 250 110 S 340 60, 365 35" fill="none" stroke-width="6" stroke-linecap="round"></path>
       <circle cx="365" cy="35" r="11"></circle>
     </svg>
   </div>
 
   <div class="droite">
-    <div class="langue">
-      <app-bascule-langue [courte]="true" [valeur]="langue()" (changement)="changerLangue.emit($event)" />
-    </div>
-
-    <form class="formulaire" (submit)="soumettre($event)">
-      <div>
+    <form class="formulaire" (submit)="soumettre($event)" novalidate>
+      <div class="entete">
+        <img class="logo-mobile" src="logo-lightway.png" alt="LightWay Cameroon" />
         <h2>Connexion administrateur</h2>
-        <p class="sous-titre">Réservé aux comptes administrateurs.</p>
+        <p class="sous-titre">Accès réservé aux comptes administrateurs.</p>
       </div>
+
+      <app-message [texte]="info()" type="info" />
 
       <app-champ-texte
         libelle="Identifiant"
+        placeholder="admin ou +237 6XX XX XX XX"
+        autocomplete="username"
+        [requis]="true"
         [valeur]="identifiant()"
         (changement)="identifiant.set($event)"
       />
       <app-champ-texte
         libelle="Mot de passe"
         type="password"
+        placeholder="Votre mot de passe"
+        autocomplete="current-password"
+        [requis]="true"
         [valeur]="motDePasse()"
         (changement)="motDePasse.set($event)"
       />
 
       <app-message [texte]="erreur()" type="erreur" />
 
-      <app-bouton texte="Se connecter" type="submit" />
+      <app-bouton texte="Se connecter" type="submit" [chargement]="chargement()" />
+
+      <p class="aide">
+        Mot de passe oublié ? Contactez un autre administrateur ou utilisez l’application mobile.
+      </p>
     </form>
   </div>
 </section>

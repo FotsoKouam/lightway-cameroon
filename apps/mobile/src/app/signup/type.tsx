@@ -1,109 +1,118 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import ActionButton from '../../components/ui/ActionButton';
-import { signupStore, AccountType } from '../../stores/signup-store';
+import Screen from '../../components/ui/Screen';
+import StepHeader from '../../components/ui/StepHeader';
+import { AccountType, estOrganisation, signupStore } from '../../stores/signup-store';
+import { couleurs, rayon } from '../../theme';
 
-type AccountTypeDisplay = 'utilisateur' | 'conducteur' | 'institution' | 'entreprise';
-
-const API_NATURE: Record<AccountTypeDisplay, AccountType> = {
-  utilisateur: 'UTILISATEUR',
-  conducteur: 'CONDUCTEUR',
-  institution: 'INSTITUTION',
-  entreprise: 'ENTREPRISE',
-};
-
-const accountTypes = [
-  { id: 'utilisateur' as const, title: 'Utilisateur', subtitle: 'Piéton ou passager', icon: 'person-outline' as const },
-  { id: 'conducteur' as const, title: 'Conducteur', subtitle: 'Navigation et alertes', icon: 'car-outline' as const },
-  { id: 'institution' as const, title: 'Institution', subtitle: 'Partenaire public', icon: 'business-outline' as const },
-  { id: 'entreprise' as const, title: 'Entreprise', subtitle: 'Flotte ou sécurité routière', icon: 'briefcase-outline' as const },
+const accountTypes: {
+  id: AccountType;
+  title: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { id: 'UTILISATEUR', title: 'Utilisateur', subtitle: 'Piéton ou passager', icon: 'person-outline' },
+  { id: 'CONDUCTEUR', title: 'Conducteur', subtitle: 'Navigation et alertes en route', icon: 'car-outline' },
+  { id: 'INSTITUTION', title: 'Institution', subtitle: 'Mairie, ministère, forces de l’ordre…', icon: 'business-outline' },
+  { id: 'ENTREPRISE', title: 'Entreprise', subtitle: 'Flotte, transport ou sécurité routière', icon: 'briefcase-outline' },
 ];
 
 export default function SignupType() {
   const router = useRouter();
-  const [selectedType, setSelectedType] = useState<AccountTypeDisplay>('conducteur');
+  const [selectedType, setSelectedType] = useState<AccountType>(signupStore.get('nature') ?? 'CONDUCTEUR');
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.content}>
-        <View>
-          <View style={styles.stepHeader}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Revenir à la page précédente"
-              onPress={() => router.back()}
-              style={styles.backButton}
-            >
-              <Ionicons name="chevron-back" size={24} color="#1E3A5F" />
-            </Pressable>
-            <Text style={styles.stepText}>Étape 1 sur 3</Text>
-          </View>
-
-          <View style={styles.progress}>
-            <View style={[styles.progressSegment, styles.progressActive]} />
-            <View style={styles.progressSegment} />
-            <View style={styles.progressSegment} />
-          </View>
-
-          <Text style={styles.title}>Quel type de compte ?</Text>
-          <Text style={styles.subtitle}>Choisissez celui qui vous correspond.</Text>
-
-          <View style={styles.optionsList}>
-            {accountTypes.map((account) => {
-              const selected = selectedType === account.id;
-              return (
-                <Pressable
-                  key={account.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setSelectedType(account.id)}
-                  style={[styles.card, selected && styles.cardSelected]}
-                >
-                  <Ionicons name={account.icon} size={22} color="#1E3A5F" />
-                  <View style={styles.cardText}>
-                    <Text style={styles.cardTitle}>{account.title}</Text>
-                    <Text style={styles.cardSubtitle}>{account.subtitle}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
+    <Screen
+      footer={
         <ActionButton
           label="Continuer"
           onPress={() => {
-            signupStore.set('nature', API_NATURE[selectedType]);
+            signupStore.set('nature', selectedType);
             router.push('/signup/info');
           }}
         />
+      }
+    >
+      <StepHeader step={1} total={3} title="Quel type de compte ?" subtitle="Choisissez celui qui vous correspond." />
+
+      <View style={styles.optionsList} accessibilityRole="radiogroup">
+        {accountTypes.map((account) => {
+          const selected = selectedType === account.id;
+          return (
+            <Pressable
+              key={account.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${account.title}, ${account.subtitle}`}
+              onPress={() => setSelectedType(account.id)}
+              style={[styles.card, selected && styles.cardSelected]}
+            >
+              <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
+                <Ionicons name={account.icon} size={22} color={selected ? couleurs.surface : couleurs.bleu} />
+              </View>
+              <View style={styles.cardText}>
+                <Text style={styles.cardTitle}>{account.title}</Text>
+                <Text style={styles.cardSubtitle}>{account.subtitle}</Text>
+              </View>
+              <Ionicons
+                name={selected ? 'radio-button-on' : 'radio-button-off'}
+                size={22}
+                color={selected ? couleurs.bleu : couleurs.bordure}
+              />
+            </Pressable>
+          );
+        })}
       </View>
-    </SafeAreaView>
+
+      {estOrganisation(selectedType) && (
+        <View style={styles.notice}>
+          <Ionicons name="information-circle-outline" size={18} color={couleurs.bleu} />
+          <Text style={styles.noticeText}>
+            Les comptes d’organisation sont activés après vérification par un administrateur LightWay.
+          </Text>
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF8F5' },
-  content: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
-  stepHeader: { flexDirection: 'row', alignItems: 'center' },
-  backButton: { width: 28, height: 32, justifyContent: 'center', marginRight: 4 },
-  stepText: { color: '#78716C', fontSize: 12 },
-  progress: { flexDirection: 'row', gap: 6, marginTop: 12 },
-  progressSegment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#E5DED4' },
-  progressActive: { backgroundColor: '#E96B24' },
-  title: { color: '#272421', fontSize: 22, fontWeight: '700', marginTop: 24 },
-  subtitle: { color: '#78716C', fontSize: 13, marginTop: 6 },
-  optionsList: { gap: 10, marginTop: 20 },
+  optionsList: { gap: 12, marginTop: 24 },
   card: {
-    minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14,
-    paddingHorizontal: 14, borderWidth: 1, borderColor: '#E5DED4',
-    borderRadius: 12, backgroundColor: '#FFFFFF',
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: couleurs.bordureDouce,
+    borderRadius: rayon,
+    backgroundColor: couleurs.surface,
   },
-  cardSelected: { borderWidth: 2, borderColor: '#1E3A5F', backgroundColor: '#EAF0F8' },
-  cardText: { gap: 3 },
-  cardTitle: { color: '#272421', fontSize: 13, fontWeight: '700' },
-  cardSubtitle: { color: '#78716C', fontSize: 11 },
+  cardSelected: { borderWidth: 2, borderColor: couleurs.bleu, backgroundColor: couleurs.bleuClair },
+  iconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: couleurs.bleuClair,
+  },
+  iconWrapSelected: { backgroundColor: couleurs.bleu },
+  cardText: { flex: 1, gap: 3 },
+  cardTitle: { color: couleurs.texte, fontSize: 16, fontWeight: '700' },
+  cardSubtitle: { color: couleurs.texteSecondaire, fontSize: 13 },
+  notice: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 20,
+    padding: 12,
+    borderRadius: rayon,
+    backgroundColor: couleurs.bleuClair,
+  },
+  noticeText: { flex: 1, color: couleurs.bleu, fontSize: 13, lineHeight: 18 },
 });

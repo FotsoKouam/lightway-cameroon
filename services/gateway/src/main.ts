@@ -1,14 +1,20 @@
+import { existsSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
 async function bootstrap() {
-  // bodyParser: false — le proxy http-proxy-middleware doit lire le stream brut.
-  // Avec le body-parser activé (défaut NestJS), le stream de la requête est consommé
-  // avant que le proxy puisse le transmettre, ce qui fait bloquer le forwarding POST/PATCH.
+  // bodyParser: false — le proxy doit lire le flux brut de la requête.
+  // Un body-parser le consommerait avant transmission et bloquerait les POST/PATCH.
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:4200'],
+    origin: (process.env.CORS_ORIGINS || 'http://localhost:4200').split(',').map((origine) => origine.trim()),
+    exposedHeaders: ['X-Request-Id', 'Retry-After'],
   });
-  await app.listen(process.env.PORT || 3000);
+  app.enableShutdownHooks();
+  await app.listen(process.env.PORT || 3000, '0.0.0.0');
 }
-bootstrap();
+void bootstrap();

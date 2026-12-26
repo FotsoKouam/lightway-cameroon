@@ -3,13 +3,35 @@
 }
 
 p {
-  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--rayon-petit);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+app-icone {
+  flex: none;
+  margin-top: 1px;
 }
 
 .succes {
+  border-color: #BFE3CD;
+  background: var(--couleur-vert-clair);
   color: var(--couleur-vert);
 }
 
 .erreur {
+  border-color: #F4C7C3;
+  background: var(--couleur-erreur-clair);
   color: var(--couleur-erreur);
+}
+
+.info {
+  border-color: #CFDCEC;
+  background: var(--couleur-bleu-clair);
+  color: var(--couleur-bleu);
 }

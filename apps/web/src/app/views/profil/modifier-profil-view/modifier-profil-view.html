@@ -1,28 +1,43 @@
 <app-lien-retour texte="Mon profil" (clic)="retour.emit()" />
-<h1>Modifier mon profil</h1>
+
+<header class="entete-page">
+  <div>
+    <h1>Modifier mon profil</h1>
+    <p class="sous-titre">Le type de compte et l’identifiant ne peuvent pas être modifiés.</p>
+  </div>
+</header>
 
 <app-carte>
-  <app-avatar [nom]="compte().nom" [taille]="56" />
+  <form class="formulaire" (submit)="valider($event)" novalidate>
+    <div class="identite">
+      <app-avatar [nom]="nom() || compte().nom" [taille]="56" />
+      <div>
+        <p class="nom">{{ nom() || compte().nom }}</p>
+        <p class="discret">{{ compte().identifiant }}</p>
+      </div>
+    </div>
 
-  <app-champ-texte libelle="Nom complet" [valeur]="nom()" (changement)="nom.set($event)" />
-  <app-champ-texte
-    libelle="Téléphone"
-    type="tel"
-    [chiffresSeulement]="true"
-    [valeur]="telephone()"
-    (changement)="telephone.set($event)"
-  />
-  <div class="groupe-langue">
-    <span>Langue</span>
-    <app-bascule-langue [valeur]="langue()" (changement)="langue.set($event)" />
-  </div>
+    <app-message [texte]="erreur()" type="erreur" />
 
-  <p class="note">Le type de compte et l’identifiant ne peuvent pas être modifiés.</p>
+    <app-champ-texte libelle="Nom complet" autocomplete="name" [requis]="true" [valeur]="nom()" (changement)="nom.set($event)" />
+    <app-champ-texte
+      libelle="Téléphone"
+      type="tel"
+      placeholder="6XXXXXXXX"
+      autocomplete="tel"
+      [requis]="true"
+      [chiffresSeulement]="true"
+      [valeur]="telephone()"
+      (changement)="telephone.set($event)"
+    />
+    <div class="groupe-langue">
+      <span>Langue de l’interface</span>
+      <app-bascule-langue [valeur]="langue()" (changement)="langue.set($event)" />
+    </div>
 
-  <app-message [texte]="erreur()" type="erreur" />
-
-  <div class="boutons">
-    <app-bouton texte="Annuler" variante="contour" (clic)="annuler.emit()" />
-    <app-bouton texte="Enregistrer" (clic)="valider()" />
-  </div>
+    <div class="boutons">
+      <app-bouton texte="Annuler" variante="fantome" (clic)="annuler.emit()" />
+      <app-bouton texte="Enregistrer" type="submit" [chargement]="enregistrement()" />
+    </div>
+  </form>
 </app-carte>

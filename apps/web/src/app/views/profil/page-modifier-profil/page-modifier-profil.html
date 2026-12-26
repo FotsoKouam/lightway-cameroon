@@ -1,13 +1,20 @@
-<main>
-  @if (vm.compte(); as compte) {
-    <app-modifier-profil-view
-      [compte]="compte"
-      [erreur]="vm.erreurProfil()"
-      (enregistrer)="vm.validerProfil($event)"
-      (annuler)="vm.ouvrirProfil()"
-      (retour)="vm.ouvrirProfil()"
-    />
-  } @else {
-    <p>Chargement…</p>
-  }
-</main>
+@if (vm.compte(); as compte) {
+  <app-modifier-profil-view
+    [compte]="compte"
+    [erreur]="vm.erreurProfil()"
+    [enregistrement]="vm.enregistrement()"
+    (enregistrer)="vm.validerProfil($event)"
+    (annuler)="vm.ouvrirProfil()"
+    (retour)="vm.ouvrirProfil()"
+  />
+} @else if (vm.erreurChargement()) {
+  <div class="etat">
+    <app-message [texte]="vm.erreurChargement()" type="erreur" />
+    <app-bouton texte="Réessayer" variante="contour" icone="rafraichir" [petit]="true" (clic)="vm.charger()" />
+  </div>
+} @else {
+  <div class="etat" aria-busy="true">
+    <span class="squelette titre"></span>
+    <span class="squelette bloc"></span>
+  </div>
+}

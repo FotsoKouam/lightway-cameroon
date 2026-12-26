@@ -1,23 +1,29 @@
-<app-carte>
-  <div class="entete">
-    <div>
-      <h2>Journal récent</h2>
-      <p class="sous-titre">Dernières opérations sensibles</p>
-    </div>
-    <span class="point"></span>
-  </div>
-
+<app-carte titre="Activité récente" sousTitre="Dernières opérations sensibles">
   <ul>
-    @for (operation of operations(); track operation.id) {
-      <li [class.alerte]="operation.type === 'blocage'">
-        <app-puce-icone [nom]="icone(operation.type)" [couleur]="couleur(operation.type)" />
-        <div>
-          <p class="titre">{{ operation.titre }}</p>
-          <p class="detail">{{ operation.detail }}</p>
-        </div>
-      </li>
+    @if (chargement()) {
+      @for (ligne of lignesSquelette; track ligne) {
+        <li aria-hidden="true">
+          <span class="squelette puce"></span>
+          <div class="pile"><span class="squelette l1"></span><span class="squelette l2"></span></div>
+        </li>
+      }
+    } @else {
+      @for (operation of operations(); track operation.id) {
+        <li>
+          <app-puce-icone [nom]="icone(operation.type)" [couleur]="couleur(operation.type)" />
+          <div class="pile">
+            <p class="titre">{{ operation.titre }}</p>
+            <p class="detail">{{ operation.auteur }} · {{ quand(operation.date) }}</p>
+          </div>
+        </li>
+      } @empty {
+        <li class="vide">Aucune opération pour le moment.</li>
+      }
     }
   </ul>
 
-  <button type="button" class="lien" (click)="consulter.emit()">Consulter tout le journal</button>
+  <button type="button" class="lien" (click)="consulter.emit()">
+    Voir tout le journal
+    <app-icone nom="fleche" [taille]="16" />
+  </button>
 </app-carte>

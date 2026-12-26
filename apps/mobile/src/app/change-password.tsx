@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Input from '../components/ui/Input';
 import ActionButton from '../components/ui/ActionButton';
 import { profilApi } from '../services/api';
+import { messageErreur } from '../utils/erreurs';
 
 export default function ChangePassword() {
   const router = useRouter();
@@ -17,8 +18,8 @@ export default function ChangePassword() {
   const passwordsDoNotMatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 
   async function handleSauvegarder() {
-    if (passwordsDoNotMatch || !currentPassword || !newPassword) {
-      Alert.alert('Champs requis', 'Vérifiez tous les champs avant de continuer.');
+    if (passwordsDoNotMatch || !currentPassword || newPassword.length < 8) {
+      Alert.alert('Champs requis', 'Saisissez votre mot de passe actuel et un nouveau mot de passe de 8 caractères minimum.');
       return;
     }
     setChargement(true);
@@ -26,8 +27,7 @@ export default function ChangePassword() {
       await profilApi.changerMotDePasse(currentPassword, newPassword);
       Alert.alert('Succès', 'Mot de passe modifié.', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      Alert.alert('Erreur', e?.message ?? 'Mot de passe actuel incorrect.');
+      Alert.alert('Erreur', messageErreur(err, 'Mot de passe actuel incorrect.'));
     } finally {
       setChargement(false);
     }
@@ -77,7 +77,7 @@ export default function ChangePassword() {
           </View>
         </View>
 
-        <ActionButton label={chargement ? 'Enregistrement…' : 'Enregistrer'} onPress={handleSauvegarder} />
+        <ActionButton label="Enregistrer" loading={chargement} onPress={handleSauvegarder} />
       </View>
     </SafeAreaView>
   );

@@ -4,14 +4,15 @@ import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { estConnecte } from '../services/api';
 
 export default function Index() {
     const router = useRouter();
 
    useEffect(() => {
         const timer = setTimeout(() => {
-            router.replace('/login');
-        }, 3000);
+            router.replace(estConnecte() ? '/home' : '/login');
+        }, 1500);
 
         return () => clearTimeout(timer);
         }, [router]);

@@ -2,21 +2,38 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import { profilApi } from '../services/api';
+
+function initiales(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  return ((mots[0]?.[0] ?? '') + (mots[1]?.[0] ?? '')).toUpperCase();
+}
 
 export default function Home() {
   const router = useRouter();
+  const [nom, setNom] = useState('');
+
+  useEffect(() => {
+    profilApi
+      .lire()
+      .then((compte) => setNom(compte.nom))
+      .catch(() => setNom(''));
+  }, []);
+
+  const prenom = nom.trim().split(/\s+/)[0] ?? '';
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.content}>
         <View style={styles.header}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>SK</Text>
+            <Text style={styles.avatarText}>{initiales(nom)}</Text>
           </View>
 
           <View style={styles.greeting}>
             <Text style={styles.greetingText}>Bonjour,</Text>
-            <Text style={styles.name}>Steeve</Text>
+            <Text style={styles.name}>{prenom}</Text>
           </View>
 
           <Pressable style={styles.notification}>

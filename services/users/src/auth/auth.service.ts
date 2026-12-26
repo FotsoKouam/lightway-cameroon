@@ -77,7 +77,7 @@ export class AuthService {
           identifiant: dto.identifiant,
           motDePasseHache: await hacherMotDePasse(dto.motDePasse),
           nom: dto.nom,
-          contact: dto.contact,
+          contact: dto.contact ?? dto.identifiant,
           nature: dto.nature,
           langue: dto.langue,
           statut: estOrganisation ? StatutCompte.EN_ATTENTE_DROITS : StatutCompte.ACTIF,

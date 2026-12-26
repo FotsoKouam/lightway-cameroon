@@ -5,31 +5,46 @@
 }
 
 label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--couleur-texte);
 }
 
+.requis {
+  margin-left: 2px;
+  color: var(--couleur-erreur);
+}
+
 .zone {
   display: flex;
   align-items: center;
-  height: var(--hauteur-bouton);
-  box-sizing: border-box;
-  padding: 0 12px 0 16px;
-  border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon);
+  height: var(--hauteur-champ);
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--couleur-bordure-forte);
+  border-radius: var(--rayon-petit);
   background: var(--couleur-blanc);
-}
+  transition: border-color var(--transition), box-shadow var(--transition);
 
-.zone:focus-within {
-  border-color: var(--couleur-bleu);
-}
+  &:hover {
+    border-color: var(--couleur-texte-discret);
+  }
 
-.zone.invalide {
-  border-color: var(--couleur-erreur);
+  &:focus-within {
+    border-color: var(--couleur-bleu-trace);
+    box-shadow: var(--anneau-focus);
+  }
+
+  &.invalide {
+    border-color: var(--couleur-erreur);
+
+    &:focus-within {
+      box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.2);
+    }
+  }
+
+  &.desactive {
+    background: var(--couleur-fond-champ);
+  }
 }
 
 input {
@@ -39,22 +54,43 @@ input {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 14px;
   color: var(--couleur-texte);
+
+  &::placeholder {
+    color: var(--couleur-texte-discret);
+  }
+
+  &:focus-visible {
+    box-shadow: none;
+  }
 }
 
 .oeil {
   display: flex;
   align-items: center;
-  padding: 4px;
+  padding: 6px;
   border: none;
+  border-radius: 6px;
   background: transparent;
   color: var(--couleur-texte-secondaire);
   cursor: pointer;
+
+  &:hover {
+    color: var(--couleur-texte);
+  }
 }
 
-app-message {
-  font-size: 13px;
-  font-weight: 600;
+.erreur,
+.aide {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.erreur {
+  color: var(--couleur-erreur);
+}
+
+.aide {
+  color: var(--couleur-texte-secondaire);
 }
