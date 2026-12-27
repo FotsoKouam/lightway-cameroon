@@ -1,6 +1,8 @@
 // Schéma de base du service cartographie : datasource + generator uniquement.
 // Les modèles sont répartis par domaine dans les autres fichiers .prisma de ce dossier.
-// Les migrations sont dans ./migrations (à côté de ce fichier, exigé par prismaSchemaFolder).
+// Les migrations sont dans prisma/migrations, à côté du dossier schema/ (et non dedans) :
+// c'est là que Prisma 5 les cherche avec prismaSchemaFolder. À partir de Prisma 6.6, elles
+// devront être à côté de ce fichier (prisma/schema/migrations).
 
 generator client {
   provider        = "prisma-client-js"
