@@ -1,0 +1,7 @@
+// Modèle TEMPORAIRE : Prisma refuse de générer le client tant qu'aucun modèle n'existe.
+// À RETIRER quand les vrais modèles des domaines arrivent (avec une migration DROP TABLE).
+model ParametreService {
+  cle     String   @id
+  valeur  String
+  dateMaj DateTime @updatedAt
+}

@@ -1,0 +1,20 @@
+// Schéma de base du service cartographie : datasource + generator uniquement.
+// Les modèles sont répartis par domaine dans les autres fichiers .prisma de ce dossier.
+// Les migrations sont dans ./migrations (à côté de ce fichier, exigé par prismaSchemaFolder).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["prismaSchemaFolder", "postgresqlExtensions"]
+}
+
+// Comme services/users sur Neon :
+// - DATABASE_URL : connexion poolée, utilisée par l'application ;
+// - DIRECT_URL   : connexion directe, utilisée par prisma migrate (dont la shadow database,
+//                  que Prisma crée et supprime lui-même pendant « migrate dev »).
+// En local sans pooler, mettre la même URL dans les deux variables.
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [postgis]
+}
