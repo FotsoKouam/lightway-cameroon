@@ -1,16 +1,10 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { creerPipeValidation } from './common/validation';
+import { configurerApplication } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
-  const origins = (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim());
-  app.enableCors({ origin: origins });
-
-  // Routes métier sous /api (comme users) ; /health reste à la racine
-  app.setGlobalPrefix('api', { exclude: ['health', 'api/health'] });
-  app.useGlobalPipes(creerPipeValidation());
+  configurerApplication(app);
   app.enableShutdownHooks();
 
   const port = process.env.PORT || 3002;

@@ -2,8 +2,8 @@
 
 Service : `services/cartographie` (port 3002), joint via le gateway.
 
-- **Base URL** : `/api/carto`. Le chemin complet d'un endpoint est `/api` + le chemin indiqué
-  ci-dessous (ex. `GET /carto/points` → `GET /api/carto/points`).
+- **Base URL** : `/api/carto`. Les chemins indiqués ci-dessous sont complets
+  (ex. `GET /api/carto/points`).
 - **Authentification** : jeton d'accès JWT délivré par le service users, envoyé dans l'en-tête
   `Authorization: Bearer <accessToken>`. Sans jeton valide : `401 UNAUTHENTICATED`.
   Les endpoints d'administration exigent un compte `ADMINISTRATEUR` (sinon `403 FORBIDDEN`).
@@ -33,7 +33,7 @@ Chaque endpoint est décrit avec : **méthode, chemin, entrée** (paramètres, c
 Modèle à recopier pour détailler un endpoint :
 
 ```markdown
-### GET /carto/exemple
+### GET /api/carto/exemple
 - Accès : authentifié | administrateur
 - Entrée : query `x` (obligatoire, nombre) ; corps : aucun
 - Sortie : 200 `{ ... }`
@@ -46,53 +46,55 @@ Modèle à recopier pour détailler un endpoint :
 
 | Méthode | Chemin | Rôle | Détail |
 |---|---|---|---|
-| GET | `/carto/points?bbox=` | Points affichés dans la zone visible de la carte | à rédiger |
-| POST | `/carto/points` | Créer un point routier | à rédiger |
-| PATCH | `/carto/points/:id` | Modifier un point routier | à rédiger |
-| PATCH | `/carto/points/:id/desactiver` | Désactiver un point routier | à rédiger |
+| GET | `/api/carto/points?bbox=` | Points affichés dans la zone visible de la carte | à rédiger |
+| POST | `/api/carto/points` | Créer un point routier | à rédiger |
+| PATCH | `/api/carto/points/:id` | Modifier un point routier | à rédiger |
+| PATCH | `/api/carto/points/:id/desactiver` | Désactiver un point routier | à rédiger |
 
 ### Catégories (CU13)
 
 | Méthode | Chemin | Rôle | Détail |
 |---|---|---|---|
-| GET | `/carto/categories` | Lister les catégories | à rédiger |
-| POST | `/carto/categories` | Créer une catégorie | à rédiger |
-| PATCH | `/carto/categories/:id` | Modifier une catégorie | à rédiger |
+| GET | `/api/carto/categories` | Lister les catégories | à rédiger |
+| POST | `/api/carto/categories` | Créer une catégorie | à rédiger |
+| PATCH | `/api/carto/categories/:id` | Modifier une catégorie | à rédiger |
 
 ### Zones dangereuses (CU14)
 
 | Méthode | Chemin | Rôle | Détail |
 |---|---|---|---|
-| GET | `/carto/zones` | Lister les zones dangereuses | à rédiger |
-| POST | `/carto/zones` | Créer une zone dangereuse | à rédiger |
-| PATCH | `/carto/zones/:id` | Modifier une zone dangereuse | à rédiger |
+| GET | `/api/carto/zones` | Lister les zones dangereuses | à rédiger |
+| POST | `/api/carto/zones` | Créer une zone dangereuse | à rédiger |
+| PATCH | `/api/carto/zones/:id` | Modifier une zone dangereuse | à rédiger |
 
 ### Hors connexion (CU09)
 
 | Méthode | Chemin | Rôle | Détail |
 |---|---|---|---|
-| GET | `/carto/zones-horsligne` | Lister les zones téléchargeables | à rédiger |
-| GET | `/carto/zones-horsligne/:id/paquet` | Télécharger le paquet complet d'une zone | à rédiger |
-| GET | `/carto/zones-horsligne/:id/paquet?version=` | Télécharger seulement les changements depuis `version` (différentiel) | à rédiger |
+| GET | `/api/carto/zones-horsligne` | Lister les zones téléchargeables | à rédiger |
+| GET | `/api/carto/zones-horsligne/:id/paquet` | Télécharger le paquet complet d'une zone | à rédiger |
+| GET | `/api/carto/zones-horsligne/:id/paquet?version=` | Télécharger seulement les changements depuis `version` (différentiel) | à rédiger |
 
 ## Back B (Dev 2)
 
 | Méthode | Chemin | Rôle | Détail |
 |---|---|---|---|
-| GET | `/carto/lieux?q=` | Rechercher un lieu | à rédiger |
-| POST | `/carto/trajets` | Calculer un trajet | à rédiger |
-| GET | `/carto/trajets/:id/synthese` | Synthèse d'un trajet | à rédiger |
-| POST | `/carto/trajets/:id/recalculer` | Recalculer un trajet | à rédiger |
-| POST | `/carto/navigation/demarrer` | Démarrer une navigation ; renvoie l'`id` de la navigation | à rédiger |
-| POST | `/carto/navigation/:id/position` | Envoyer la position pendant la navigation `:id` | à rédiger |
-| POST | `/carto/navigation/:id/terminer` | Terminer la navigation `:id` | à rédiger |
-| GET | `/carto/favoris` | Lister ses favoris | à rédiger |
-| POST | `/carto/favoris` | Ajouter un favori | à rédiger |
-| DELETE | `/carto/favoris/:id` | Supprimer un favori | à rédiger |
+| GET | `/api/carto/lieux?q=` | Rechercher un lieu | à rédiger |
+| POST | `/api/carto/trajets` | Calculer un trajet | à rédiger |
+| GET | `/api/carto/trajets/:id/synthese` | Synthèse d'un trajet | à rédiger |
+| POST | `/api/carto/trajets/:id/recalculer` | Recalculer un trajet | à rédiger |
+| POST | `/api/carto/navigation/demarrer` | Démarrer une navigation ; renvoie l'`id` de la navigation | à rédiger |
+| POST | `/api/carto/navigation/:id/position` | Envoyer la position pendant la navigation `:id` | à rédiger |
+| POST | `/api/carto/navigation/:id/terminer` | Terminer la navigation `:id` | à rédiger |
+| GET | `/api/carto/favoris` | Lister ses favoris | à rédiger |
+| POST | `/api/carto/favoris` | Ajouter un favori | à rédiger |
+| DELETE | `/api/carto/favoris/:id` | Supprimer un favori | à rédiger |
 
 ## Hors API métier
 
-`GET /health` (et `/api/health`, interrogé par le gateway) → `200 { "status": "ok" }`, sans authentification.
+`GET /api/carto/health` → `200 { "status": "ok" }`. Via la passerelle, il exige un jeton comme toutes
+les routes `/api/carto/*`. Directement sur le service (port 3002), `GET /health` répond la même chose
+sans jeton (tests directs) ; `GET /api/health` est réservé à la sonde de santé de la passerelle.
 
 ## À valider avec le cahier d'analyse
 
