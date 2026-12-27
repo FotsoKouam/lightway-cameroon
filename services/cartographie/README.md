@@ -25,6 +25,9 @@ Le schéma Prisma est découpé par domaine dans `prisma/schema/` :
    fonctions PostGIS (`ST_DWithin`, `ST_Contains`…). Les colonnes géographiques sont déclarées
    `Unsupported("geometry(Point, 4326)")` (coordonnées GPS, SRID 4326). Les index spatiaux (GiST)
    s'ajoutent à la main dans la migration : `prisma migrate dev --create-only`, puis éditer le SQL.
+4. **Migrations : Render ne les lance pas.** Quand ta PR contient une nouvelle migration,
+   applique-la sur Neon depuis `services/cartographie` avec `npx prisma migrate deploy`
+   **AVANT de merger**, puis vérifie avec `npx prisma migrate status`.
 
 `ParametreService` (`technique.prisma`) est temporaire : Prisma exige au moins un modèle ; il sera
 retiré quand les vrais modèles arrivent.
