@@ -1,0 +1,121 @@
+# Infrastructure LOCALE de développement du service cartographie (pas utilisée en production).
+# Mode d'emploi : voir README.md, section « Infrastructure locale ».
+#
+#   1. Préparer le graphe OSRM (une fois, puis à chaque nouvel extrait OSM) :
+#        docker compose --profile osrm-preparation run --rm osrm-preparation
+#   2. Démarrer la base, Redis et OSRM :
+#        docker compose up -d
+
+name: lightway-carto
+
+services:
+  # PostgreSQL 16 + PostGIS 3.4 (mêmes versions que le cahier de conception)
+  base:
+    image: postgis/postgis:16-3.4
+    container_name: lightway-carto-db
+    environment:
+      POSTGRES_USER: lightway
+      POSTGRES_PASSWORD: lightway_local
+      POSTGRES_DB: lightway_carto
+    ports:
+      - "5432:5432"
+    volumes:
+      - lightway-carto-data:/var/lib/postgresql/data
+      # Exécuté à la création de la base uniquement (volume vide), après le script de l'image
+      - ./infra/postgis/20-retirer-extensions.sql:/docker-entrypoint-initdb.d/20-retirer-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lightway -d lightway_carto"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Cache (recherches, consentements) et canal des événements entre services
+  redis:
+    image: redis:7-alpine
+    container_name: lightway-carto-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Moteur d'itinéraire, sur le graphe préparé à partir de l'extrait OSM du Cameroun
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    container_name: lightway-carto-osrm
+    command: osrm-routed --algorithm mld /donnees/cameroon.osrm
+    ports:
+      - "5000:5000"
+    volumes:
+      - lightway-osrm-data:/donnees
+    restart: unless-stopped
+
+  # --- Préparation du graphe OSRM (profil « osrm-preparation », lancée à la demande) ---
+
+  # Télécharge l'extrait OSM du Cameroun s'il n'est pas déjà dans le volume
+  osrm-telechargement:
+    image: curlimages/curl:8.11.1
+    profiles: ["osrm-preparation"]
+    user: root
+    environment:
+      OSM_EXTRAIT_URL: ${OSM_EXTRAIT_URL:-https://download.geofabrik.de/africa/cameroon-latest.osm.pbf}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        if [ -f /donnees/cameroon.osm.pbf ]; then
+          echo "Extrait déjà présent, téléchargement ignoré (supprimer le volume lightway-osrm-data pour le renouveler)";
+        else
+          curl -fL --retry 3 -o /donnees/cameroon.osm.pbf.part "$$OSM_EXTRAIT_URL" &&
+          mv /donnees/cameroon.osm.pbf.part /donnees/cameroon.osm.pbf;
+        fi
+    volumes:
+      - lightway-osrm-data:/donnees
+
+  # Construit le graphe routier (profil voiture, algorithme MLD) à partir de l'extrait
+  osrm-preparation:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    profiles: ["osrm-preparation"]
+    depends_on:
+      osrm-telechargement:
+        condition: service_completed_successfully
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        osrm-extract -p /opt/car.lua /donnees/cameroon.osm.pbf &&
+        osrm-partition /donnees/cameroon.osrm &&
+        osrm-customize /donnees/cameroon.osrm &&
+        echo "Graphe OSRM prêt : redémarrer le service osrm (docker compose restart osrm)"
+    volumes:
+      - lightway-osrm-data:/donnees
+
+  # --- Import des lieux depuis l'extrait OSM (profil « import-osm », lancé à la demande) ---
+  # Prérequis : extrait téléchargé (préparation OSRM) et migrations appliquées.
+  #   docker compose --profile import-osm run --rm import-lieux
+  import-lieux:
+    build: ./infra/osm
+    image: lightway-carto-import-osm
+    profiles: ["import-osm"]
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      PGHOST: base
+      PGPORT: "5432"
+      PGUSER: lightway
+      PGPASSWORD: lightway_local
+      PGDATABASE: lightway_carto
+    volumes:
+      # Même extrait OSM que celui d'OSRM : routes, itinéraires et lieux restent cohérents
+      - lightway-osrm-data:/donnees:ro
+      - ./infra/osm:/scripts:ro
+    command: ["sh", "/scripts/importer-lieux.sh"]
+
+volumes:
+  lightway-carto-data:
+    name: lightway-carto-data
+  lightway-osrm-data:
+    name: lightway-osrm-data

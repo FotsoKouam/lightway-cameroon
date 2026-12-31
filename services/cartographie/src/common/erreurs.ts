@@ -9,10 +9,16 @@ export enum CodeErreur {
   ACCOUNT_TEMPORARILY_LOCKED = 'ACCOUNT_TEMPORARILY_LOCKED',
   UNAUTHENTICATED = 'UNAUTHENTICATED',
   FORBIDDEN = 'FORBIDDEN',
+  // 403 : consentement COLLECTE_POSITION absent, le mobile affiche l'écran de consentement
+  CONSENTEMENT_REQUIS = 'CONSENTEMENT_REQUIS',
   NOT_FOUND = 'NOT_FOUND',
   CONFLICT = 'CONFLICT',
+  // 429 : trop de requêtes en peu de temps pour ce compte (voir retryAfterSeconds)
+  TOO_MANY_REQUESTS = 'TOO_MANY_REQUESTS',
   // Absent du contrat : réservé aux erreurs inattendues (500)
   INTERNAL_ERROR = 'INTERNAL_ERROR',
+  // 503 : service extérieur indisponible (OSRM, service users…) ; le service reste en marche
+  SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE',
 }
 
 export interface DetailErreur {
@@ -55,8 +61,12 @@ export function codeParStatut(statut: number): CodeErreur {
       return CodeErreur.NOT_FOUND;
     case HttpStatus.CONFLICT:
       return CodeErreur.CONFLICT;
+    case HttpStatus.TOO_MANY_REQUESTS:
+      return CodeErreur.TOO_MANY_REQUESTS;
     case HTTP_VERROUILLE:
       return CodeErreur.ACCOUNT_TEMPORARILY_LOCKED;
+    case HttpStatus.SERVICE_UNAVAILABLE:
+      return CodeErreur.SERVICE_UNAVAILABLE;
     default:
       // Toute autre erreur du client (JSON mal formé, corps trop gros…) est une donnée invalide
       return statut < 500 ? CodeErreur.VALIDATION_ERROR : CodeErreur.INTERNAL_ERROR;

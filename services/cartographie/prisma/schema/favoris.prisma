@@ -1,2 +1,23 @@
 // Dev 2 — Favoris des utilisateurs
-// Modèles du domaine « favoris » : à compléter. Seul le dev responsable modifie ce fichier.
+// Seul le dev responsable modifie ce fichier.
+
+// Lieu enregistré par un utilisateur sous un nom à lui (« Maison », « Bureau »…).
+// compteId est l'identifiant du compte dans le service users : pas de clé étrangère, les
+// comptes sont dans une autre base. Le compte vient toujours du jeton, jamais du corps.
+model Favori {
+  id           Int      @id @default(autoincrement())
+  compteId     Int
+  nom          String   @db.VarChar(50)
+  lieuId       Int
+  // Les lieux ne sont jamais supprimés (l'import OSM ne fait qu'ajouter ou mettre à jour) :
+  // Restrict signale toute suppression d'un lieu encore utilisé au lieu d'effacer des favoris
+  lieu         Lieu     @relation(fields: [lieuId], references: [id], onDelete: Restrict)
+  dateCreation DateTime @default(now())
+
+  // Un nom et un lieu ne figurent qu'une fois parmi les favoris d'un compte (409 sinon).
+  // Le nom est aussi comparé sans tenir compte de la casse, par le service.
+  @@unique([compteId, nom])
+  @@unique([compteId, lieuId])
+  // Liste des favoris d'un compte, du plus récent au plus ancien
+  @@index([compteId, dateCreation(sort: Desc)])
+}

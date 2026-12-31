@@ -1,2 +1,44 @@
-// Dev 1 — Paquets de données hors ligne
-// Modèles du domaine « horsligne » : à compléter. Seul le dev responsable modifie ce fichier.
+// Dev 2 — Paquets de données hors ligne (CU09, lot E : passé du Dev 1 au Dev 2, décision d'équipe)
+// Seul le dev responsable modifie ce fichier.
+
+// Zone téléchargeable pour l'usage hors ligne : une par région du Cameroun.
+// Emprise : rectangle englobant (ouest, sud, est, nord, en degrés WGS84), volontairement un peu
+// large ; deux zones voisines se recouvrent, ce qui est sans effet sur les paquets.
+// Créées par la migration « horsligne » ; leur gestion par un administrateur est hors contrat.
+model ZoneHorsLigne {
+  id           Int               @id @default(autoincrement())
+  // Identifiant lisible et stable (ex. « centre ») : nom du fichier téléchargé
+  code         String            @unique
+  nom          String
+  ouest        Float
+  sud          Float
+  est          Float
+  nord         Float
+  dateCreation DateTime          @default(now())
+  paquets      PaquetHorsLigne[]
+}
+
+// Une version du paquet d'une zone : document JSON compressé en gzip, servi tel quel.
+// Une nouvelle version n'est créée que si les données de la zone ont changé (empreinteDonnees).
+// Les 10 dernières versions sont gardées : elles servent au différentiel (?version=).
+model PaquetHorsLigne {
+  id               Int           @id @default(autoincrement())
+  zoneId           Int
+  zone             ZoneHorsLigne @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  // 1, 2, 3… par zone
+  version          Int
+  // Document JSON du paquet complet, compressé en gzip
+  contenu          Bytes
+  // SHA-256 (hexadécimal) des octets compressés : ETag du téléchargement
+  empreinte        String
+  // SHA-256 des seules données (lieux, points, zones), hors date : détecte un changement
+  empreinteDonnees String
+  // Taille en octets du contenu compressé
+  taille           Int
+  nombreLieux      Int
+  nombrePoints     Int
+  nombreZones      Int
+  dateGeneration   DateTime      @default(now())
+
+  @@unique([zoneId, version])
+}

@@ -1,2 +1,50 @@
 // Dev 2 — Trajets et itinéraires
-// Modèles du domaine « trajets » : à compléter. Seul le dev responsable modifie ce fichier.
+// Seul le dev responsable modifie ce fichier.
+
+// Cycle de vie d'un trajet. Seules transitions : PREPARE → EN_COURS → TERMINE | ABANDONNE
+// (vérifiées par le service, voir src/trajets/statut-trajet.ts).
+enum StatutTrajet {
+  PREPARE
+  EN_COURS
+  TERMINE
+  ABANDONNE
+}
+
+// Trajet préparé par un conducteur (CU07), puis suivi en navigation (CU08).
+// compteId : compte du service users (pas de clé étrangère, autre base), lu dans le jeton.
+// Les colonnes PostGIS (depart, geometrie) passent par $queryRaw / $executeRaw : le client
+// Prisma ne peut pas créer de trajet, seulement lire et modifier les autres colonnes.
+// Conservation : supprimé automatiquement 12 mois après sa création (PurgeTrajetsService),
+// avec ses instructions et sa synthèse.
+model Trajet {
+  id                      Int                                       @id @default(autoincrement())
+  compteId                Int
+  statut                  StatutTrajet                              @default(PREPARE)
+  // Position de départ (seule position conservée : trajet préparé avec consentement)
+  depart                  Unsupported("geometry(Point, 4326)")
+  // Direction du véhicule au départ (0 à 359), si le mobile l'a fournie
+  capDepart               Int?
+  lieuDestinationId       Int
+  lieuDestination         Lieu                                      @relation(fields: [lieuDestinationId], references: [id], onDelete: Restrict)
+  // Itinéraire complet tel que calculé (OSRM) : sert aux requêtes spatiales de la synthèse.
+  // Remplacé à chaque recalcul. L'API en renvoie une version simplifiée.
+  geometrie               Unsupported("geometry(LineString, 4326)")
+  distanceMetres          Int
+  dureeEstimeeSecondes    Int
+  // Liste d'objets Instruction (docs/api-carto.md), textes FR et EN déjà rédigés
+  instructions            Json
+  // Objet Synthese, calculé une fois à la préparation puis conservé tel quel
+  synthese                Json?
+  nbRecalculs             Int                                       @default(0)
+  // Fournie par le mobile à la fin du trajet
+  distanceParcourueMetres Int?
+  dateCreation            DateTime                                  @default(now())
+  dateDebut               DateTime?
+  dateFin                 DateTime?
+  dateMaj                 DateTime                                  @default(now()) @updatedAt
+
+  // Trajets d'un compte, du plus récent au plus ancien
+  @@index([compteId, dateCreation(sort: Desc)])
+  // Purge des trajets de plus de 12 mois
+  @@index([dateCreation])
+}

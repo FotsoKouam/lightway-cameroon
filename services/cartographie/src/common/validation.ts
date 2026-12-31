@@ -16,6 +16,8 @@ export function creerPipeValidation(): ValidationPipe {
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
+    // Un seul message par champ : la première règle non respectée
+    stopAtFirstError: true,
     exceptionFactory: (erreurs) =>
       new ErreurApi(HttpStatus.BAD_REQUEST, CodeErreur.VALIDATION_ERROR, 'Des champs sont invalides.', {
         details: extraireDetails(erreurs),
