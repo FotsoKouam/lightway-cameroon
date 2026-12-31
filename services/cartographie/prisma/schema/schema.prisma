@@ -14,9 +14,14 @@ generator client {
 // - DIRECT_URL   : connexion directe, utilisée par prisma migrate (dont la shadow database,
 //                  que Prisma crée et supprime lui-même pendant « migrate dev »).
 // En local sans pooler, mettre la même URL dans les deux variables.
+//
+// Extensions :
+// - postgis  : types géométriques et fonctions ST_* ;
+// - pg_trgm  : recherche approximative par trigrammes (recherche de lieux, M4) ;
+// - unaccent : retrait des accents (normalisation des noms de lieux, M4).
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
   directUrl  = env("DIRECT_URL")
-  extensions = [postgis]
+  extensions = [postgis, pg_trgm, unaccent]
 }

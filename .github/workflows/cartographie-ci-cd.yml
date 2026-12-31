@@ -18,6 +18,37 @@ jobs:
     defaults:
       run:
         working-directory: services/cartographie
+
+    # Base PostGIS et Redis réels pour les tests d'intégration (mêmes versions qu'en local)
+    services:
+      base:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: lightway
+          POSTGRES_PASSWORD: lightway_ci
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lightway -d postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # Base créée depuis template1 : sans les extensions en trop de l'image (comme Neon)
+      TEST_DATABASE_URL: postgresql://lightway:lightway_ci@localhost:5432/lightway_carto_test
+      TEST_REDIS_URL: redis://localhost:6379/15
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,8 +58,27 @@ jobs:
           cache-dependency-path: services/cartographie/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm test
-      - run: npm run test:e2e
+
+      - name: Créer la base de test
+        run: createdb -h localhost -U lightway lightway_carto_test
+        env:
+          PGPASSWORD: lightway_ci
+
+      # Unitaires, e2e et intégration (les migrations sont appliquées à la base de test avant
+      # les tests d'intégration), avec seuils de couverture
+      - run: npm run test:couverture
+
+      # Les migrations décrivent exactement le schéma Prisma (aucune migration oubliée)
+      - name: Vérifier les migrations
+        run: npx prisma migrate diff --from-url "$TEST_DATABASE_URL" --to-schema-datamodel prisma/schema --exit-code
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture-cartographie
+          path: services/cartographie/coverage/lcov-report
+          retention-days: 7
+
       - run: npm run build
         env:
           DATABASE_URL: postgresql://fake:fake@fake/fake

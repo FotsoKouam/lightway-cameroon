@@ -1,0 +1,7 @@
+# Scripts exécutés dans des conteneurs Linux : toujours en fins de ligne LF, même sous Windows
+# (avec CRLF, « sh » échoue sur « set -eu »). Limité à infra/ : les migrations Prisma ne
+# sont pas concernées (Prisma garde une empreinte de chaque migration appliquée).
+infra/**/*.sh   text eol=lf
+infra/**/*.lua  text eol=lf
+infra/**/*.sql  text eol=lf
+infra/**/Dockerfile text eol=lf

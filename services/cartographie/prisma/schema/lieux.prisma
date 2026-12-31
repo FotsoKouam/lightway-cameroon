@@ -1,2 +1,55 @@
 // Dev 2 — Lieux (recherche, détail)
-// Modèles du domaine « lieux » : à compléter. Seul le dev responsable modifie ce fichier.
+// Seul le dev responsable modifie ce fichier.
+
+// Types de lieux recherchables (mêmes valeurs que TypeLieu dans docs/api-carto.md)
+enum TypeLieu {
+  VILLE
+  QUARTIER
+  RUE
+  ENTREPRISE
+  STATION_SERVICE
+  HOTEL
+  HOPITAL
+  POSTE_SECOURS
+  PEAGE
+  AIRE_REPOS
+  AUTRE
+}
+
+// Origine d'un lieu : import de l'extrait OSM, ou résultat Nominatim enregistré à la recherche
+enum SourceLieu {
+  OSM
+  NOMINATIM
+}
+
+// Lieu recherchable (CU06) : destination d'un trajet, favori, lieu de service de la synthèse.
+// Rempli par l'import de l'extrait OSM (infra/osm), complété par Nominatim à la recherche.
+// La position est une colonne PostGIS : le client Prisma ne peut ni la lire ni l'écrire,
+// les requêtes qui la touchent passent par $queryRaw / $executeRaw (voir README).
+model Lieu {
+  id           Int                                   @id @default(autoincrement())
+  nom          String
+  // nom passé par normaliser_texte() (minuscules, sans accents, espaces réduits) :
+  // c'est sur lui que porte la recherche approximative par trigrammes
+  nomNormalise String
+  type         TypeLieu
+  position     Unsupported("geometry(Point, 4326)")
+  adresse      String?
+  // Importance d'une localité : 3 ville, 2 petite ville, 1 village, 0 pour les autres lieux.
+  // Départage les homonymes à la recherche (« Douala » la ville avant les villages Douala).
+  importance   Int                                   @default(0) @db.SmallInt
+  source       SourceLieu
+  // Identifiant OSM préfixé par le type d'objet : N (nœud), W (chemin), R (relation).
+  // Unique : un lieu revu par l'import ou par Nominatim n'est jamais dupliqué.
+  idOsm        String                                @unique
+  dateCreation DateTime                              @default(now())
+  dateMaj      DateTime                              @default(now()) @updatedAt
+  favoris      Favori[]
+  trajets      Trajet[]
+
+  // Recherche approximative (pg_trgm) sur le nom normalisé
+  @@index([nomNormalise(ops: raw("gin_trgm_ops"))], type: Gin, map: "Lieu_nomNormalise_trgm_idx")
+  // Requêtes spatiales : tri par distance, lieux à moins de 2 km d'un itinéraire
+  @@index([position], type: Gist, map: "Lieu_position_gist_idx")
+  @@index([type])
+}
