@@ -27,6 +27,8 @@ describe('Routes internes /api/internal (e2e)', () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = 'postgres://user:password@localhost:5432/lightway_carto';
+    // Valeur factice : la stratégie JWT l'exige au démarrage (pas de .env en CI)
+    process.env.JWT_SECRET = 'secret-de-test';
     // Utilisée par la garde seulement si le .env n'en fournit pas
     process.env.INTERNAL_API_KEY = CLE;
 
